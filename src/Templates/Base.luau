@@ -481,7 +481,7 @@ local function RunHooks(Name: string, Payload: any): boolean
         local Success, Result = pcall(Hook, Payload)
         if not Success then
             MetricAdd("HookErrors", Name)
-            warn(`[Blink]: {Name} middleware failed: {Result}`)
+            warn(`[Cheeto]: {Name} middleware failed: {Result}`)
         elseif Result == false then
             MetricAdd("MiddlewareRejections", Name)
             return false
@@ -607,7 +607,7 @@ function RuntimeSupport.CreateRemoteName(Prefix: string?): string
         SafePrefix = "R"
     end
 
-    return `_BLINK_{SafePrefix}_{Token}`
+    return `_CHEETO_{SafePrefix}_{Token}`
 end
 
 local function ShouldThrottleClientShield(Source: any, Reason: string): boolean
@@ -750,7 +750,7 @@ end
 local function Use(HookName: string, Callback: (...any) -> any): () -> ()
     local List = Hooks[HookName]
     if not List then
-        error(`[Blink]: Unknown middleware hook "{HookName}".`)
+        error(`[Cheeto]: Unknown middleware hook "{HookName}".`)
     end
 
     table.insert(List, Callback)
@@ -773,13 +773,13 @@ local function CheckAuth(RuleName: string?, Context: any): boolean
 
     local Rule = AuthRules[RuleName]
     if Rule == nil then
-        error(`[Blink]: Unknown auth rule "{RuleName}".`)
+        error(`[Cheeto]: Unknown auth rule "{RuleName}".`)
     end
 
     local Success, Result = pcall(Rule, Context)
     if not Success then
         MetricAdd("HookErrors", "Auth")
-        warn(`[Blink]: Auth rule "{RuleName}" failed: {Result}`)
+        warn(`[Cheeto]: Auth rule "{RuleName}" failed: {Result}`)
         return false
     end
 
@@ -1595,15 +1595,15 @@ end
 local function Configure(Options: {[string]: any})
     for Key, Value in Options do
         if RuntimeConfig[Key] == nil then
-            error(`[Blink]: Unknown runtime option "{Key}".`)
+            error(`[Cheeto]: Unknown runtime option "{Key}".`)
         end
 
         if Key == "ProtocolVersion" and Value ~= PROTOCOL_VERSION then
-            error("[Blink]: This fork is v2-only; RuntimeConfig.ProtocolVersion must be 2.")
+            error("[Cheeto]: This fork is v2-only; RuntimeConfig.ProtocolVersion must be 2.")
         elseif Key == "ProtocolMode" then
-            error("[Blink]: ProtocolMode is retired in this v2-only fork.")
+            error("[Cheeto]: ProtocolMode is retired in this v2-only fork.")
         elseif Key == "AcceptProtocolVersion1" then
-            error("[Blink]: AcceptProtocolVersion1 is retired in this v2-only fork.")
+            error("[Cheeto]: AcceptProtocolVersion1 is retired in this v2-only fork.")
         end
 
         RuntimeConfig[Key] = Value
@@ -1615,7 +1615,7 @@ end
 
 local function GetMetrics()
     if not RuntimeConfig.ExposeMetrics then
-        error("[Blink]: Metrics are disabled by RuntimeConfig.ExposeMetrics.")
+        error("[Cheeto]: Metrics are disabled by RuntimeConfig.ExposeMetrics.")
     end
 
     local Copy = {}
@@ -1645,7 +1645,7 @@ end
 
 local function ReportMetrics()
     local Snapshot = GetMetrics()
-    local Lines = { "[Blink]: Metrics" }
+    local Lines = { "[Cheeto]: Metrics" }
     for BucketName, Bucket in Snapshot do
         if type(Bucket) == "table" then
             table.insert(Lines, FormatMetricLine(BucketName, Bucket :: MetricBucket))
@@ -1741,7 +1741,7 @@ function RuntimeSupport.ReadCapabilityHandshake(Source: any, Channel: string, Pa
     local Success, ProtocolVersion, SchemaVersion, MinimumSchemaVersion, SchemaHash = pcall(function()
         local Marker = buffer.readu8(RecieveBuffer, Read(1))
         if Marker ~= PROTOCOL_VERSION then
-            error("[Blink]: Invalid v2 handshake marker.")
+            error("[Cheeto]: Invalid v2 handshake marker.")
         end
         local ProtocolVersion = buffer.readu8(RecieveBuffer, Read(1))
         local SchemaVersion = buffer.readu16(RecieveBuffer, Read(2))
@@ -1879,7 +1879,7 @@ local function RawAllocate(Bytes: number)
     end
 
     if SendCursor + Bytes > buffer.len(SendBuffer) then
-        error(`[Blink]: Allocate out of bounds: cursor={SendCursor}, bytes={Bytes}, capacity={buffer.len(SendBuffer)}, logical={SendSize}.`)
+        error(`[Cheeto]: Allocate out of bounds: cursor={SendCursor}, bytes={Bytes}, capacity={buffer.len(SendBuffer)}, logical={SendSize}.`)
     end
 
     SendOffset = SendCursor
@@ -1924,12 +1924,12 @@ end
 local function RawRead(Bytes: number)
     if RecieveCursor + Bytes > RecieveSize then
         DropPacket(RecieveSource, RecieveChannel, "MalformedPacket", RecieveSize)
-        error(`[Blink]: Malformed {RecieveChannel} packet tried to read past the packet boundary.`)
+        error(`[Cheeto]: Malformed {RecieveChannel} packet tried to read past the packet boundary.`)
     end
 
     if RecieveFrameEnd > 0 and RecieveCursor + Bytes > RecieveFrameEnd then
         DropPacket(RecieveSource, RecieveChannel, "MalformedPacket", RecieveSize)
-        error(`[Blink]: Malformed {RecieveChannel} frame tried to read past the frame boundary.`)
+        error(`[Cheeto]: Malformed {RecieveChannel} frame tried to read past the frame boundary.`)
     end
 
     local Offset = RecieveCursor
@@ -2126,7 +2126,7 @@ local function ReadVarint(): number
         Shift += 7
     end
 
-    error("[Blink]: Malformed varint.")
+    error("[Cheeto]: Malformed varint.")
 end
 
 local function WriteSignedVarint(Value: number)
@@ -2541,7 +2541,7 @@ local function ReadStringValue(LengthBytes: number): string
         if Identifier > 0 then
             local Value = RecieveStrings[Identifier]
             if Value == nil then
-                error(`[Blink]: Unknown interned string id {Identifier}.`)
+                error(`[Cheeto]: Unknown interned string id {Identifier}.`)
             end
 
             return Value
@@ -2994,7 +2994,7 @@ local function ExpireInvocations()
             PendingInvokes = math.max(0, PendingInvokes - 1)
             PendingInvokesByName[Invocation.Name] = math.max(0, (PendingInvokesByName[Invocation.Name] or 1) - 1)
             MetricAdd("InvokeTimeouts", Invocation.Name)
-            task.spawn(Invocation.Thread, false, `[Blink]: Invoke timed out after {Timeout} seconds.`)
+            task.spawn(Invocation.Thread, false, `[Cheeto]: Invoke timed out after {Timeout} seconds.`)
         end
     end
 end
@@ -3006,15 +3006,15 @@ local function RegisterInvocation(Identifier: number, Thread: thread, Name: stri
     local NameLimit = MaxPending or GlobalLimit
 
     if GlobalLimit > 0 and PendingInvokes >= GlobalLimit then
-        error(`[Blink]: More than {GlobalLimit} calls are awaiting a response, this packet has been dropped.`)
+        error(`[Cheeto]: More than {GlobalLimit} calls are awaiting a response, this packet has been dropped.`)
     end
 
     if NameLimit > 0 and (PendingInvokesByName[InvocationName] or 0) >= NameLimit then
-        error(`[Blink]: More than {NameLimit} calls for "{InvocationName}" are awaiting a response, this packet has been dropped.`)
+        error(`[Cheeto]: More than {NameLimit} calls for "{InvocationName}" are awaiting a response, this packet has been dropped.`)
     end
 
     if Calls[Identifier] ~= nil then
-        error("[Blink]: Invocation id is already awaiting a response, this packet has been dropped.")
+        error("[Cheeto]: Invocation id is already awaiting a response, this packet has been dropped.")
     end
 
     Calls[Identifier] = {
@@ -3041,7 +3041,7 @@ end
 local function CancelInvocations(Reason: string?)
     for Identifier, Invocation in Calls do
         Calls[Identifier] = nil
-        task.spawn(Invocation.Thread, false, Reason or "[Blink]: Invoke was cancelled.")
+        task.spawn(Invocation.Thread, false, Reason or "[Cheeto]: Invoke was cancelled.")
     end
 
     table.clear(PendingInvokesByName)
@@ -3227,7 +3227,7 @@ end
 
 local function BeginPrediction(Name: string, Payload: any): number
     if not RuntimeConfig.EnablePrediction then
-        error("[Blink]: Prediction helpers are disabled by RuntimeConfig.EnablePrediction.")
+        error("[Cheeto]: Prediction helpers are disabled by RuntimeConfig.EnablePrediction.")
     end
 
     RuntimeState.Prediction.NextId = (RuntimeState.Prediction.NextId + 1) % 65536
@@ -3307,7 +3307,7 @@ end
 
 local function DefineStateChannel(Name: string, Options: {[string]: any}?)
     if not RuntimeConfig.EnableStateChannels then
-        error("[Blink]: State channel helpers are disabled by RuntimeConfig.EnableStateChannels.")
+        error("[Cheeto]: State channel helpers are disabled by RuntimeConfig.EnableStateChannels.")
     end
 
     local Channel = {
@@ -3351,7 +3351,7 @@ local function RunStateFlushers()
         local Success, Error = pcall(Callback)
         if not Success then
             MetricAdd("HookErrors", "StateFlusher")
-            warn(`[Blink]: State channel flusher failed: {Error}`)
+            warn(`[Cheeto]: State channel flusher failed: {Error}`)
         end
     end
 end
@@ -3429,7 +3429,7 @@ end
 
 function RuntimeSupport.InspectorSnapshot()
     if not RuntimeState.Inspector.Enabled and not RuntimeConfig.EnableInspector then
-        error("[Blink]: Inspector is disabled. Set RuntimeConfig.EnableInspector or call Inspector.Enable(true).")
+        error("[Cheeto]: Inspector is disabled. Set RuntimeConfig.EnableInspector or call Inspector.Enable(true).")
     end
 
     return {
@@ -3448,7 +3448,7 @@ end
 
 function RuntimeSupport.CreateMessagingServiceAdapter(Topic: string, Service: any?)
     if not RuntimeConfig.EnableReplicationAdapters then
-        error("[Blink]: Replication adapters are disabled by RuntimeConfig.EnableReplicationAdapters.")
+        error("[Cheeto]: Replication adapters are disabled by RuntimeConfig.EnableReplicationAdapters.")
     end
 
     local MessagingService = Service or game:GetService("MessagingService")
@@ -3486,7 +3486,7 @@ end
 
 function RuntimeSupport.CreateMemoryStoreAdapter(Name: string, Service: any?)
     if not RuntimeConfig.EnableReplicationAdapters then
-        error("[Blink]: Replication adapters are disabled by RuntimeConfig.EnableReplicationAdapters.")
+        error("[Cheeto]: Replication adapters are disabled by RuntimeConfig.EnableReplicationAdapters.")
     end
 
     local MemoryStoreService = Service or game:GetService("MemoryStoreService")

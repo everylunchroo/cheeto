@@ -100,7 +100,7 @@ Players.PlayerRemoving:Connect(function(Player)
 end)
 
 local function StepReplication()
-    ProfileBegin("Blink.Flush.Server")
+    ProfileBegin("Cheeto.Flush.Server")
     RunStateFlushers()
     for Player, Send in PlayersMap do
         Load(Send)

@@ -696,8 +696,8 @@ local function InstallScopedRemote(RemoteName: string)
 end
 
 local function InstallRemoteScope(Scope: string)
-	InstallScopedRemote(`{Scope}_BLINK_RELIABLE_REMOTE`)
-	InstallScopedRemote(`{Scope}_BLINK_UNRELIABLE_REMOTE`)
+	InstallScopedRemote(`{Scope}_CHEETO_RELIABLE_REMOTE`)
+	InstallScopedRemote(`{Scope}_CHEETO_UNRELIABLE_REMOTE`)
 end
 
 local function RandomBuffer(Size: number): buffer
@@ -1893,10 +1893,10 @@ RunClosure("Fuzz malformed packets", function()
 		RateLimitPerSecond = 0,
 	})
 
-	local ServerReliable = ServerEnvironment.Instances.BLINK_RELIABLE_REMOTE.OnServerEvent
-	local ServerUnreliable = ServerEnvironment.Instances.BLINK_UNRELIABLE_REMOTE.OnServerEvent
-	local ClientReliable = ClientEnvironment.Instances.BLINK_RELIABLE_REMOTE.OnClientEvent
-	local ClientUnreliable = ClientEnvironment.Instances.BLINK_UNRELIABLE_REMOTE.OnClientEvent
+	local ServerReliable = ServerEnvironment.Instances.CHEETO_RELIABLE_REMOTE.OnServerEvent
+	local ServerUnreliable = ServerEnvironment.Instances.CHEETO_UNRELIABLE_REMOTE.OnServerEvent
+	local ClientReliable = ClientEnvironment.Instances.CHEETO_RELIABLE_REMOTE.OnClientEvent
+	local ClientUnreliable = ClientEnvironment.Instances.CHEETO_UNRELIABLE_REMOTE.OnClientEvent
 
 	local Before = DroppedTotal(Server) + DroppedTotal(Client)
 	local Oversized = buffer.create(257)

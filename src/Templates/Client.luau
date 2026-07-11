@@ -42,7 +42,7 @@ end
 RuntimeSupport.StartClientShield()
 
 local function StepReplication()
-    ProfileBegin("Blink.Flush.Client")
+    ProfileBegin("Cheeto.Flush.Client")
     FlushBits()
     if SendCursor <= 0 then
         ProfileEnd()

@@ -117,8 +117,8 @@ do
 		}
 	end
 	local Instances = {
-		BLINK_RELIABLE_REMOTE = StubRemote(),
-		BLINK_UNRELIABLE_REMOTE = StubRemote(),
+		CHEETO_RELIABLE_REMOTE = StubRemote(),
+		CHEETO_UNRELIABLE_REMOTE = StubRemote(),
 	}
 	local Services = {
 		ReplicatedStorage = {
