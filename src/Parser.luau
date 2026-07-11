@@ -651,7 +651,7 @@ end
 local function GetFileSource(Path: string, Directory: string): (string?, string?)
 	local IsROBLOX = (task ~= nil)
 	if IsROBLOX then
-		local Parent = game:GetService("ServerStorage")["BLINK_CONFIGURATION_FILES"]
+		local Parent = game:GetService("ServerStorage")["CHEETO_CONFIGURATION_FILES"]
 		local Indices = string.split(Path, ".")
 		for _, Index in Indices do
 			if not Parent then
