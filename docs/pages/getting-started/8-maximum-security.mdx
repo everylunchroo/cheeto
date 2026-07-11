@@ -39,7 +39,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Network = require(ReplicatedStorage.Network.Server)
 
 Network.Security.OnViolation(function(report)
-    warn("[Blink]", report.Reason, report.Player, report.Action)
+    warn("[Cheeto]", report.Reason, report.Player, report.Action)
 end)
 ```
 
@@ -56,7 +56,7 @@ The generated client module starts the shield automatically when `SecurityPreset
 
 ## What The Shield Detects
 
-The client shield is a best-effort tripwire layer. It reports through Blink's internal buffer frame, not a separate public RemoteEvent.
+The client shield is a best-effort tripwire layer. It reports through Cheeto's internal buffer frame, not a separate public RemoteEvent.
 
 - Hooked metamethod and `getrawmetatable` style environments through stack-environment leakage checks.
 - Infinite Yield signatures including `IY_LOADED`, executor helper globals, CoreGui text signatures, cached services, and the TextChatService `;setcreatorid` bait pattern.

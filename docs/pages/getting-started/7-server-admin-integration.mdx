@@ -2,7 +2,7 @@
 
 This page documents the Server Admin migration package that was generated from the live Roblox Studio place. Use it as the first handoff file when another Codex or Claude chat needs to continue the integration.
 
-The integration is v2-only. It does not keep protocol v1, does not negotiate with legacy clients, and does not route old `RemoteEvent` or `RemoteFunction` client-origin traffic into server authority. Old client-origin remotes are quarantined and replaced with deny/log honeypot stubs until their callers are rewritten to Blink v2.
+The integration is v2-only. It does not keep protocol v1, does not negotiate with legacy clients, and does not route old `RemoteEvent` or `RemoteFunction` client-origin traffic into server authority. Old client-origin remotes are quarantined and replaced with deny/log honeypot stubs until their callers are rewritten to Cheeto v2.
 
 ## Repository Files
 
@@ -13,7 +13,7 @@ The Server Admin package lives in `integrations/server-admin`.
 - `legacy-remotes.json`: machine-readable map of every old legacy remote path, class, wire ID, risk, policy, max packet bytes, direction, and generated API names.
 - `legacy-callers.csv`: caller map from the Studio source scan. Rows include remote path, script class, script path, line, methods, and confidence.
 - `MIGRATION_REPORT.md`: concise migration report with inventory counts, live honeypot hits, and rewrite rules.
-- `LegacyManifest.luau`: runtime manifest installed into `ReplicatedStorage.BlinkV2`.
+- `LegacyManifest.luau`: runtime manifest installed into `ReplicatedStorage.CheetoV2`.
 - `LegacyClient.luau`: client-side migration adapter for old call shapes.
 - `LegacyServer.luau`: server-side migration adapter for old handler shapes.
 - `LegacyRemoteFirewall.server.luau`: server runtime firewall that quarantines old client-origin remotes.
@@ -28,7 +28,7 @@ The installed Server Admin layout is:
 
 ```text
 ReplicatedStorage
-  BlinkV2
+  CheetoV2
     Client
     Types
     LegacyManifest
@@ -40,7 +40,7 @@ ReplicatedStorage
       ...
 
 ServerScriptService
-  BlinkV2
+  CheetoV2
     Server
     ServerAdminIntegration
     LegacyServer
@@ -51,10 +51,10 @@ ServerScriptService
       ...
 
 ServerStorage
-  BlinkV2LegacyQuarantine
+  CheetoV2LegacyQuarantine
 ```
 
-`ReplicatedStorage.BlinkV2.Client` and `ServerScriptService.BlinkV2.Server` keep the envelope API used by the migration adapters. `BlinkV2.Generated.<chunk>` contains the split, explicit per-remote generated APIs for new code and direct rewrites.
+`ReplicatedStorage.CheetoV2.Client` and `ServerScriptService.CheetoV2.Server` keep the envelope API used by the migration adapters. `CheetoV2.Generated.<chunk>` contains the split, explicit per-remote generated APIs for new code and direct rewrites.
 
 Studio Bridge cannot assign a source string of `200000` characters or more. The split install was verified with 15 chunks and a maximum installed source length of `176369`.
 
@@ -62,7 +62,7 @@ Studio Bridge cannot assign a source string of `200000` characters or more. The 
 
 The live scan found:
 
-- 133 legacy `ReplicatedStorage` remotes outside `BlinkV2`.
+- 133 legacy `ReplicatedStorage` remotes outside `CheetoV2`.
 - 74 `RemoteEvent` instances.
 - 59 `RemoteFunction` instances.
 - 81 client-origin surfaces quarantined by the firewall.
@@ -125,7 +125,7 @@ event LegacyC2S_RemoteEvents_AFKUpdate {
 }
 ```
 
-`RemoteFunction` surfaces become Blink functions:
+`RemoteFunction` surfaces become Cheeto functions:
 
 ```blink
 function LegacyFn_RemoteFunctions_GetCommands {
@@ -159,7 +159,7 @@ Replace old client roots with `LegacyClient` while migrating:
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local LegacyClient = require(ReplicatedStorage:WaitForChild("BlinkV2"):WaitForChild("LegacyClient"))
+local LegacyClient = require(ReplicatedStorage:WaitForChild("CheetoV2"):WaitForChild("LegacyClient"))
 
 local events = LegacyClient.Tree("ReplicatedStorage.EXE6_STORAGE.events")
 local remoteEvents = LegacyClient.Tree("ReplicatedStorage.RemoteEvents")
@@ -172,7 +172,7 @@ Old server handlers should use `LegacyServer` while migrating:
 
 ```lua
 local ServerScriptService = game:GetService("ServerScriptService")
-local LegacyServer = require(ServerScriptService:WaitForChild("BlinkV2"):WaitForChild("LegacyServer"))
+local LegacyServer = require(ServerScriptService:WaitForChild("CheetoV2"):WaitForChild("LegacyServer"))
 
 local events = LegacyServer.Tree("ReplicatedStorage.EXE6_STORAGE.events")
 local remoteEvents = LegacyServer.Tree("ReplicatedStorage.RemoteEvents")
@@ -184,9 +184,9 @@ The proxy supports `OnServerEvent.Connect`, `OnServerInvoke`, server-to-client s
 When a script is small enough to rewrite directly, prefer the generated split APIs:
 
 ```lua
-local BlinkAdmin = require(game:GetService("ServerScriptService").BlinkV2.Generated.ServerAdminAdmin1.Server)
+local CheetoAdmin = require(game:GetService("ServerScriptService").CheetoV2.Generated.ServerAdminAdmin1.Server)
 
-BlinkAdmin.LegacyFn_RemoteFunctions_GetCommands.On(function(player, payload)
+CheetoAdmin.LegacyFn_RemoteFunctions_GetCommands.On(function(player, payload)
     -- Validate server authority and return the safe command list.
 end)
 ```
@@ -196,8 +196,8 @@ end)
 `LegacyRemoteFirewall` runs on the server and:
 
 - Reads `LegacyManifest`.
-- Annotates every mapped remote with `BlinkV2LegacyPath`, `BlinkV2WireId`, `BlinkV2Risk`, `BlinkV2Policy`, `BlinkV2MaxPacketBytes`, `BlinkV2Mode`, and `BlinkV2Protocol`.
-- Moves client-origin old remotes to `ServerStorage.BlinkV2LegacyQuarantine`.
+- Annotates every mapped remote with `CheetoV2LegacyPath`, `CheetoV2WireId`, `CheetoV2Risk`, `CheetoV2Policy`, `CheetoV2MaxPacketBytes`, `CheetoV2Mode`, and `CheetoV2Protocol`.
+- Moves client-origin old remotes to `ServerStorage.CheetoV2LegacyQuarantine`.
 - Creates same-name honeypot stubs at the old paths.
 - Denies and logs any client that still calls a stub.
 - Starts the v2 legacy adapter dispatcher.
@@ -259,12 +259,12 @@ Use the Rokit binary path on machines where `lune` is not on `PATH`:
 
 The live Server Admin Studio log confirmed:
 
-- `BlinkV2LegacyInstall` wrote the first manifest/adapters/firewall.
-- `BlinkV2LegacyFirewall` activated with `81` quarantined and `52` observed.
+- `CheetoV2LegacyInstall` wrote the first manifest/adapters/firewall.
+- `CheetoV2LegacyFirewall` activated with `81` quarantined and `52` observed.
 - Honeypot hits were seen for `SaveActions`, `Auth`, `AFKUpdate`, `GetCommands`, `PaintCustomColors`, tutorial status, and theme/design calls.
-- `BlinkV2SplitInstall` prepared `15` chunks.
+- `CheetoV2SplitInstall` prepared `15` chunks.
 - The split generated API install succeeded with `bulk_set_sources`.
-- `BlinkV2SplitVerify` reported `15 of 15` chunks installed, `maxLen 176369`, `LegacyClient 5160`, and `LegacyServer 6424`.
+- `CheetoV2SplitVerify` reported `15 of 15` chunks installed, `maxLen 176369`, `LegacyClient 5160`, and `LegacyServer 6424`.
 
 ## Next Rewrite Priority
 
@@ -281,7 +281,7 @@ Start with high-confidence rows and live honeypot hits:
 For each script:
 
 1. Replace the old remote root with `LegacyClient.Tree` or `LegacyServer.Tree`.
-2. Move the handler body to a generated split Blink API when the behavior is understood.
+2. Move the handler body to a generated split Cheeto API when the behavior is understood.
 3. Replace arbitrary `Instance` arguments with server-issued handles or capabilities.
 4. Add policy checks for ownership, team, zone, match, inventory, cooldown, idempotency, and object handle validity.
 5. Retest in Studio and confirm no honeypot hit remains for that path.

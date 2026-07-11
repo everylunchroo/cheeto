@@ -7,30 +7,32 @@ const config: DocsThemeConfig = {
 		const { asPath } = useRouter()
 		if (asPath !== "/") {
 			return {
-				titleTemplate: "%s – Blink",
+				titleTemplate: "%s – Cheeto",
 			}
 		}
 	},
   logo: (
       <>
         <img
-          width="40"
-          height="40"
-          src="https://raw.githubusercontent.com/1Axen/blink/main/docs/public/letter.png"
+          width="36"
+          height="36"
+          src="/cheeto.svg"
+          alt="Cheeto"
         />
+        <span style={{ marginLeft: "0.5em", fontWeight: 700, fontSize: "1.15em" }}>Cheeto</span>
       </>
   ),
   project: {
-    link: 'https://github.com/1Axen/blink',
+    link: 'https://github.com/pealz1/blink',
   },
-  docsRepositoryBase: 'https://github.com/1Axen/blink',
+  docsRepositoryBase: 'https://github.com/pealz1/blink',
   footer: {
-    text: '© 2024 Blink',
+    text: '© 2026 Cheeto',
   },
   head: (
     <>
-      <link rel="shortcut icon" href="https://raw.githubusercontent.com/1Axen/blink/main/docs/public/letter.png" type="img/png"/>
-      <meta property="og:description" content="An IDL compiler written in Luau for ROBLOX buffer networking." />
+      <link rel="shortcut icon" href="/cheeto.svg" type="image/svg+xml"/>
+      <meta property="og:description" content="A secure IDL compiler written in Luau for ROBLOX buffer networking." />
     </>
   )
 }
