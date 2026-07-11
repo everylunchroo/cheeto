@@ -107,7 +107,7 @@ function Utility.Compile(Path: string, Options: CompileOptions)
 		Utility.Strict(Path, Options)
 	end
 	if (FileOptions.ProtocolVersion or 2) < 2 then
-		error("This Blink fork is v2-only; ProtocolVersion below 2 is not supported.")
+		error("This Cheeto fork is v2-only; ProtocolVersion below 2 is not supported.")
 	end
 	if FileOptions.ProtocolMode ~= nil then
 		error("ProtocolMode is retired in this v2-only fork; omit it instead of using Legacy or Negotiated.")
@@ -657,7 +657,7 @@ function Utility.Benchmark(Path: string, Options: CompileOptions)
 	Check("decodeMs200", SimulatedDecodeMs, Thresholds.DecodeMs200)
 	Check("drops200", SimulatedDrops, Thresholds.Drops200)
 
-	Message("green", Options, "Blink v2 benchmark:")
+	Message("green", Options, "Cheeto v2 benchmark:")
 	print(
 		`protocol=v2 generated={FormatTime(Elapsed)} server={#ServerSource} bytes client={#ClientSource} bytes types={#TypesSource} bytes`
 	)
@@ -682,7 +682,7 @@ function Utility.LoadSim(Path: string, Options: CompileOptions)
 	local BaseEvents = math.max(1, Counts.Event + Counts.Function + Counts.Channel)
 	local Protocol = ProtocolVersion(FileOptions)
 
-	Message("green", Options, "Blink load simulation:")
+	Message("green", Options, "Cheeto load simulation:")
 	print(`schemaVersion={SchemaVersion(FileOptions)} protocol=v{Protocol} mode={ProtocolMode(FileOptions)}`)
 	print(
 		"clients,encodeMs,decodeMs,bytes,drops,validationFailures,rateLimitHits,pendingInvokes,queueDepth,stateFlushMs"
@@ -709,7 +709,7 @@ end
 function Utility.CaptureReplay(Path: string, Options: CompileOptions)
 	local Ast = ParseForUtility(Path, Options)
 	local Counts = CountDeclarations(Ast.Value.Declarations)
-	Message("green", Options, "Blink capture/replay report:")
+	Message("green", Options, "Cheeto capture/replay report:")
 	print(`events={Counts.Event} functions={Counts.Function} channels={Counts.Channel}`)
 	print(
 		"runtimeApis=Capture.Start,Capture.Stop,Capture.Entries,Capture.Replay,Capture.ReplayRaw,Capture.Redact,Inspector.Snapshot"
@@ -723,7 +723,7 @@ function Utility.GoldenSnapshots(Path: string, Options: CompileOptions)
 	local Counts = CountDeclarations(Ast.Value.Declarations)
 	local ServerSource = Generator.Generate("Server", Ast)
 	local ClientSource = Generator.Generate("Client", Ast)
-	Message("green", Options, "Blink golden snapshot metadata:")
+	Message("green", Options, "Cheeto golden snapshot metadata:")
 	print(`schemaVersion={SchemaVersion(FileOptions)}`)
 	print(`protocol=v{ProtocolVersion(FileOptions)}`)
 	print(`wireHash={#ServerSource}:{#ClientSource}:{Counts.Type}:{Counts.Event}:{Counts.Function}:{Counts.Channel}`)
@@ -738,7 +738,7 @@ function Utility.Compatibility(Path: string, Options: CompileOptions)
 	local RuntimeSchema = SchemaVersion(FileOptions)
 	local MinimumSchema = FileOptions.MinimumSchemaVersion or 1
 	local Hash = `schema-{RuntimeSchema}`
-	Message("green", Options, "Blink v2 schema/hash compatibility:")
+	Message("green", Options, "Cheeto v2 schema/hash compatibility:")
 	print("peerProtocol,peerSchema,peerHash,result")
 	print(`v1,{RuntimeSchema},{Hash},reject:legacy-protocol`)
 	print(`v2,{MinimumSchema - 1},{Hash},reject:schema-too-old`)
@@ -750,8 +750,8 @@ function Utility.SchemaDocs(Path: string, Options: CompileOptions)
 	local Ast = ParseForUtility(Path, Options)
 	local Counts = CountDeclarations(Ast.Value.Declarations)
 	local FileOptions = Ast.Value.Options
-	Message("green", Options, "Blink schema documentation:")
-	print(`# Blink schema v{SchemaVersion(FileOptions)}`)
+	Message("green", Options, "Cheeto schema documentation:")
+	print(`# Cheeto schema v{SchemaVersion(FileOptions)}`)
 	print("")
 	print(`Protocol: v{ProtocolVersion(FileOptions)} ({ProtocolMode(FileOptions)})`)
 	if FileOptions.CaptureRedactions and FileOptions.CaptureRedactions ~= "" then
@@ -776,7 +776,7 @@ function Utility.WriteLock(Path: string, Options: CompileOptions)
 	local Ast, _, FilePath = ParseForUtility(Path, Options)
 	local Target = LockPath(FilePath)
 	fs.writeFile(Target, LockContent(Ast))
-	Message("green", Options, `Blink lockfile written: {Target}`)
+	Message("green", Options, `Cheeto lockfile written: {Target}`)
 end
 
 function Utility.CheckLock(Path: string, Options: CompileOptions)
@@ -828,7 +828,7 @@ function Utility.HardeningChecklist(Path: string, Options: CompileOptions)
 end
 
 function Utility.Ci(Path: string, Options: CompileOptions)
-	Message("green", Options, "Blink CI report suite:")
+	Message("green", Options, "Cheeto CI report suite:")
 	Utility.Doctor(Path, Options)
 	Utility.Benchmark(Path, Options)
 	Utility.LoadSim(Path, Options)

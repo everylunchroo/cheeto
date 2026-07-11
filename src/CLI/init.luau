@@ -114,7 +114,7 @@ end
 
 local function PrintHelpMessage()
 	print(Color(Style("USAGE:", "bold"), "yellow"))
-	print("\tblink.exe [CONFIG] [OPTIONS]")
+	print("\tcheeto.exe [CONFIG] [OPTIONS]")
 	print(Color(Style("OPTIONS:", "bold"), "yellow"))
 
 	local Sorted: { Argument } = {}
@@ -137,7 +137,7 @@ end
 
 ---- Main ----
 
-print(`{Color("Blink", "green")} {_G.VERSION or "DEBUG"}`)
+print(`{Color("Cheeto", "green")} {_G.VERSION or "DEBUG"}`)
 
 local RawArguments = process.args
 if #RawArguments < 1 then
