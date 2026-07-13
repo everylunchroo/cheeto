@@ -1,0 +1,106 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABNet4"
+
+event ServerMessageC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ServerMessageS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event GlobalMessageC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event GlobalMessageS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event SpectateC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event SpectateS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event TrackC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event TrackS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UntrackC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UntrackS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event SwapRemoteC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event SwapRemoteS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event TickSyncC2S {
+    From: Client,
+    Type: Unreliable,
+    Call: ManyAsync
+}
+
+event TickSyncS2C {
+    From: Server,
+    Type: Unreliable,
+    Call: ManyAsync,
+    Data: f64
+}
+

@@ -1,0 +1,105 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABNet2"
+
+event UpdateCratesC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateCratesS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateBalanceC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (f64, f64?)
+}
+
+event UpdateBalanceS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (f64, f64?)
+}
+
+event ClanDataPacketC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanDataPacketS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanActionC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanActionS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event GetConfirmationC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event GetConfirmationS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event DeathOptionsC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event DeathOptionsS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+function RequestClanDataFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
+function GetInventoryFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+

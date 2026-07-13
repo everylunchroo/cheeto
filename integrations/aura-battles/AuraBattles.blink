@@ -1,0 +1,303 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+
+event PaintTerritoryC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event PaintTerritoryS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event MinimapDataC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event MinimapDataS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RevengeStrikeFXC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RevengeStrikeFXS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RollAuraC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RollAuraS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RegisterKillC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RegisterKillS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event PowerGainC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event PowerGainS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateCratesC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateCratesS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateBalanceC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateBalanceS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanDataPacketC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanDataPacketS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanActionC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event ClanActionS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event GetConfirmationC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event GetConfirmationS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event DeathOptionsC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event DeathOptionsS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event EquipClassC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event EquipClassS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateInventoryC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateInventoryS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event EquipAuraC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event EquipAuraS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateUIC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateUIS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event CreateClanC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event CreateClanS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RequestClanJoinC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RequestClanJoinS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateClanUIC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event UpdateClanUIS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+function GetCrateInfoFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
+function GetBalanceFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
+function RequestClanDataFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
+function GetInventoryFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
+function GetClanListFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+

@@ -1,0 +1,103 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABNet1"
+
+event PaintTerritoryC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event PaintTerritoryS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event MinimapDataC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event MinimapDataS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RevengeStrikeFXC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RevengeStrikeFXS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RollAuraC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RollAuraS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
+}
+
+event RegisterKillC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync
+}
+
+event RegisterKillS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync
+}
+
+event PowerGainC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: f64
+}
+
+event PowerGainS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: f64
+}
+
+function GetCrateInfoFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
+function GetBalanceFn {
+    Yield: Coroutine,
+    Data: unknown,
+    Return: unknown
+}
+
