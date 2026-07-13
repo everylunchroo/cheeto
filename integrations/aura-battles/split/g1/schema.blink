@@ -7,60 +7,79 @@ option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "ABNet1"
 
+struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
+struct CrateStock { RareCrate: CrateSlots, LegendaryCrate: CrateSlots, MythicalCrate: CrateSlots }
+struct MinimapMeta { minX: f64, maxX: f64, minZ: f64, maxZ: f64, w: u16, h: u16, total: u32, chunks: u16 }
+enum MinimapPacket = "Kind" {
+    Meta { Data: MinimapMeta },
+    Chunk { Index: u16, Data: buffer }
+}
+struct RevengeData {
+    TargetName: string,
+    TargetPosition: vector,
+    Angle: f32,
+    TilePositions: vector[],
+    Altitude: f32,
+    Distance: f32,
+    Speed: f32,
+    LockLead: f32,
+    BombCount: f32,
+    BombWindow: f32,
+    FallTime: f32,
+    PlayerSpread: f32,
+    TileSpread: f32
+}
+
 event PaintTerritoryC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: boolean
 }
 
 event PaintTerritoryS2C {
     From: Server,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event MinimapDataC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event MinimapDataS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: MinimapPacket
 }
 
 event RevengeStrikeFXC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event RevengeStrikeFXS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: RevengeData
 }
 
 event RollAuraC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event RollAuraS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: string[]
 }
 
 event RegisterKillC2S {
@@ -78,8 +97,7 @@ event RegisterKillS2C {
 event PowerGainC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: f64
+    Call: ManyAsync
 }
 
 event PowerGainS2C {
@@ -91,13 +109,11 @@ event PowerGainS2C {
 
 function GetCrateInfoFn {
     Yield: Coroutine,
-    Data: unknown,
-    Return: unknown
+    Return: (CrateStock, f64)
 }
 
 function GetBalanceFn {
     Yield: Coroutine,
-    Data: unknown,
-    Return: unknown
+    Return: f64
 }
 

@@ -7,88 +7,82 @@ option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "ABNet4"
 
+
 event ServerMessageC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event ServerMessageS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: string
 }
 
 event GlobalMessageC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event GlobalMessageS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: string
 }
 
 event SpectateC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event SpectateS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: (Instance(Player)?, string?)
 }
 
 event TrackC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event TrackS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: Instance(Player)[]
 }
 
 event UntrackC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event UntrackS2C {
     From: Server,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event SwapRemoteC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: Instance(Player)
 }
 
 event SwapRemoteS2C {
     From: Server,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event TickSyncC2S {

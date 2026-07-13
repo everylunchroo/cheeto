@@ -3630,34 +3630,60 @@ Events.Reliable[10] = {}
 Queue.Reliable[10] = table.create(256)
 Queue.Reliable[12] = table.create(256)
 Queue.Reliable[13] = table.create(256)
-function SerdesFunctions.ReadEVENT_UpdateCratesC2S(): (any)
-	-- Value: UpdateCratesC2S
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+export type CrateSlots = { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
+export type CrateStock = { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }
+export type Aura = { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number }
+export type ClanPacket = { ClanName: string, PlayerList: { Player } }
+function SerdesFunctions.ReadEVENT_UpdateCratesC2S(): (nil)
+	return nil
 end
 
-function SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value1: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, Value2: number): ()
 	-- EVENT_UpdateCratesS2C (1)
 	local Frame = BeginMessage(1)
 	-- Value: UpdateCratesS2C
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	-- Value1: UpdateCratesS2C
+	-- Value1.RareCrate: RareCrate
+	-- Value1.RareCrate.Slot1: Slot1
+	WriteStringValue(Value1.RareCrate.Slot1, 2)
+	-- Value1.RareCrate.Slot2: Slot2
+	WriteStringValue(Value1.RareCrate.Slot2, 2)
+	-- Value1.RareCrate.Slot3: Slot3
+	WriteStringValue(Value1.RareCrate.Slot3, 2)
+	-- Value1.RareCrate.Slot4: Slot4
+	WriteStringValue(Value1.RareCrate.Slot4, 2)
+	-- Value1.RareCrate.Slot5: Slot5
+	WriteStringValue(Value1.RareCrate.Slot5, 2)
+	-- Value1.LegendaryCrate: LegendaryCrate
+	-- Value1.LegendaryCrate.Slot1: Slot1
+	WriteStringValue(Value1.LegendaryCrate.Slot1, 2)
+	-- Value1.LegendaryCrate.Slot2: Slot2
+	WriteStringValue(Value1.LegendaryCrate.Slot2, 2)
+	-- Value1.LegendaryCrate.Slot3: Slot3
+	WriteStringValue(Value1.LegendaryCrate.Slot3, 2)
+	-- Value1.LegendaryCrate.Slot4: Slot4
+	WriteStringValue(Value1.LegendaryCrate.Slot4, 2)
+	-- Value1.LegendaryCrate.Slot5: Slot5
+	WriteStringValue(Value1.LegendaryCrate.Slot5, 2)
+	-- Value1.MythicalCrate: MythicalCrate
+	-- Value1.MythicalCrate.Slot1: Slot1
+	WriteStringValue(Value1.MythicalCrate.Slot1, 2)
+	-- Value1.MythicalCrate.Slot2: Slot2
+	WriteStringValue(Value1.MythicalCrate.Slot2, 2)
+	-- Value1.MythicalCrate.Slot3: Slot3
+	WriteStringValue(Value1.MythicalCrate.Slot3, 2)
+	-- Value1.MythicalCrate.Slot4: Slot4
+	WriteStringValue(Value1.MythicalCrate.Slot4, 2)
+	-- Value1.MythicalCrate.Slot5: Slot5
+	WriteStringValue(Value1.MythicalCrate.Slot5, 2)
+	-- Value2: UpdateCratesS2C
+	local OFFSET_0 = Allocate(8)
+	buffer.writef64(SendBuffer, OFFSET_0, Value2)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_UpdateBalanceC2S(): (number, number?)
-	-- Value: UpdateBalanceC2S
-	-- Value1: UpdateBalanceC2S
-	local OFFSET_0 = Read(8)
-	local Value1 = buffer.readf64(RecieveBuffer, OFFSET_0)
-	-- Value2: UpdateBalanceC2S
-	local Value2
-	if ReadBit() == true then
-		-- Value2: UpdateBalanceC2S
-		local OFFSET_0 = Read(8)
-		Value2 = buffer.readf64(RecieveBuffer, OFFSET_0)
-	end
-	return Value1, Value2
+function SerdesFunctions.ReadEVENT_UpdateBalanceC2S(): (nil)
+	return nil
 end
 
 function SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1: number, Value2: number?): ()
@@ -3679,74 +3705,89 @@ function SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1: number, Value2: num
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_ClanDataPacketC2S(): (any)
-	-- Value: ClanDataPacketC2S
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+function SerdesFunctions.ReadEVENT_ClanDataPacketC2S(): (nil)
+	return nil
 end
 
-function SerdesFunctions.WriteEVENT_ClanDataPacketS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_ClanDataPacketS2C(Value: { ClanName: string, PlayerList: { Player } }): ()
 	-- EVENT_ClanDataPacketS2C (5)
 	local Frame = BeginMessage(5)
 	-- Value: ClanDataPacketS2C
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	-- Value.ClanName: ClanName
+	WriteStringValue(Value.ClanName, 2)
+	-- Value.PlayerList: PlayerList
+	-- START ARRAY
+	WriteLength(#Value.PlayerList, 2)
+	for Index = 1, #Value.PlayerList do
+		local Item_1 = Value.PlayerList[Index]
+		-- Item_1: PlayerList
+		table.insert(SendInstances, Item_1 or Null)
+	end
+	-- END ARRAY
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_ClanActionC2S(): (any)
+function SerdesFunctions.ReadEVENT_ClanActionC2S(): (string, Player?)
 	-- Value: ClanActionC2S
+	-- Value1: ClanActionC2S
+	local Value1 = ReadStringValue(2)
+	-- Value2: ClanActionC2S
+	local Value2
 	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+	if typeof(RecieveInstances[RecieveInstanceCursor]) == "Instance" then
+		RecieveInstanceCursor -= 1
+		-- Value2: ClanActionC2S
+		RecieveInstanceCursor += 1
+		Value2 = RecieveInstances[RecieveInstanceCursor]
+		if typeof(Value2) ~= "Instance" then error(`Expected an Instance, got {typeof(Value2)} instead.`) end
+		if not Value2:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value2.ClassName}" instead.`) end
+	end
+	return Value1, Value2
 end
 
-function SerdesFunctions.WriteEVENT_ClanActionS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_ClanActionS2C(Value: nil): ()
 	-- EVENT_ClanActionS2C (7)
 	local Frame = BeginMessage(7)
-	-- Value: ClanActionS2C
-	table.insert(SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_GetConfirmationC2S(): (any)
+function SerdesFunctions.ReadEVENT_GetConfirmationC2S(): (Player)
 	-- Value: GetConfirmationC2S
 	RecieveInstanceCursor += 1
 	local Value = RecieveInstances[RecieveInstanceCursor]
+	if typeof(Value) ~= "Instance" then error(`Expected an Instance, got {typeof(Value)} instead.`) end
+	if not Value:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value.ClassName}" instead.`) end
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_GetConfirmationS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_GetConfirmationS2C(Value: Player): ()
 	-- EVENT_GetConfirmationS2C (9)
 	local Frame = BeginMessage(9)
 	-- Value: GetConfirmationS2C
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	table.insert(SendInstances, Value or Null)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_DeathOptionsC2S(): (any)
-	-- Value: DeathOptionsC2S
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+function SerdesFunctions.ReadEVENT_DeathOptionsC2S(): (nil)
+	return nil
 end
 
-function SerdesFunctions.WriteEVENT_DeathOptionsS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_DeathOptionsS2C(Value: Player?): ()
 	-- EVENT_DeathOptionsS2C (11)
 	local Frame = BeginMessage(11)
 	-- Value: DeathOptionsS2C
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	-- Value: DeathOptionsS2C
+	table.insert(SendInstances, Value or Null)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadFUNCTION_DATA_RequestClanDataFn(): (any)
+function SerdesFunctions.ReadFUNCTION_DATA_RequestClanDataFn(): (string)
 	-- Value: RequestClanDataFn
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
+	local Value = ReadStringValue(2)
 	return Value
 end
 
-function SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(Value: any, InvocationIdentifier: number): ()
+function SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(Value: { ClanName: string, PlayerList: { Player } }, InvocationIdentifier: number): ()
 	-- FUNCTION_RETURN_RequestClanDataFn (12)
 	local Frame = BeginMessage(12)
 	local OFFSET_0 = Allocate(1)
@@ -3754,18 +3795,25 @@ function SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(Value: any, Invo
 	local OFFSET_1 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_1, 1)
 	-- Value: RequestClanDataFn
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	-- Value.ClanName: ClanName
+	WriteStringValue(Value.ClanName, 2)
+	-- Value.PlayerList: PlayerList
+	-- START ARRAY
+	WriteLength(#Value.PlayerList, 2)
+	for Index = 1, #Value.PlayerList do
+		local Item_1 = Value.PlayerList[Index]
+		-- Item_1: PlayerList
+		table.insert(SendInstances, Item_1 or Null)
+	end
+	-- END ARRAY
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadFUNCTION_DATA_GetInventoryFn(): (any)
-	-- Value: GetInventoryFn
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+function SerdesFunctions.ReadFUNCTION_DATA_GetInventoryFn(): (nil)
+	return nil
 end
 
-function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value: any, InvocationIdentifier: number): ()
+function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, Value2: string?, InvocationIdentifier: number): ()
 	-- FUNCTION_RETURN_GetInventoryFn (13)
 	local Frame = BeginMessage(13)
 	local OFFSET_0 = Allocate(1)
@@ -3773,7 +3821,45 @@ function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value: any, Invocat
 	local OFFSET_1 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_1, 1)
 	-- Value: GetInventoryFn
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	-- Value1: GetInventoryFn
+	WriteBit(Value1 ~= nil and Value1 ~= Tombstone)
+	if Value1 ~= nil then
+		if Value1 ~= Tombstone then
+			-- Value1: GetInventoryFn
+			-- START ARRAY
+			WriteLength(#Value1, 2)
+			for Index = 1, #Value1 do
+				local Item_2 = Value1[Index]
+				-- Item_2: GetInventoryFn
+				-- Item_2.AuraId: AuraId
+				WriteStringValue(Item_2.AuraId, 2)
+				-- Item_2.AuraName: AuraName
+				WriteStringValue(Item_2.AuraName, 2)
+				-- Item_2.FirstOwnerUserId: FirstOwnerUserId
+				local OFFSET_0 = Allocate(8)
+				buffer.writef64(SendBuffer, OFFSET_0, Item_2.FirstOwnerUserId)
+				-- Item_2.ObtainedDate: ObtainedDate
+				local OFFSET_1 = Allocate(8)
+				buffer.writef64(SendBuffer, OFFSET_1, Item_2.ObtainedDate)
+				-- Item_2.AmountOfTrades: AmountOfTrades
+				if UseVarints() then
+					WriteVarint(Item_2.AmountOfTrades)
+				else
+					local Offset = Allocate(4)
+					buffer.writeu32(SendBuffer, Offset, Item_2.AmountOfTrades)
+				end
+			end
+			-- END ARRAY
+		end
+	end
+	-- Value2: GetInventoryFn
+	WriteBit(Value2 ~= nil and Value2 ~= Tombstone)
+	if Value2 ~= nil then
+		if Value2 ~= Tombstone then
+			-- Value2: GetInventoryFn
+			WriteStringValue(Value2, 2)
+		end
+	end
 	EndMessage(Frame)
 end
 
@@ -4185,10 +4271,10 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if not CheckRateLimit(Player, "UpdateBalanceC2S", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "UpdateBalanceC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "UpdateBalanceC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
-			local Success, Value1, Value2 = pcall(SerdesFunctions.ReadEVENT_UpdateBalanceC2S)
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_UpdateBalanceC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
-				RunHooks("Error", { Name = "UpdateBalanceC2S", Source = Player, Channel = "Reliable", Error = Value1 })
+				RunHooks("Error", { Name = "UpdateBalanceC2S", Source = Player, Channel = "Reliable", Error = Value })
 				if RecievePredictionId ~= nil then
 					Load(PlayersMap[Player])
 					WritePredictionAckPayload("UpdateBalanceC2S", false, "MalformedPacket")
@@ -4196,8 +4282,8 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				end
 				RecoverMessage() continue
 			end
-			if not RuntimeSupport.ValidateDecodedPayload("UpdateBalanceC2S", Player, "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
-			TrackEventReceive("UpdateBalanceC2S", "Reliable", RecieveCursor - EventStart, Player, table.pack(Value1, Value2))
+			if not RuntimeSupport.ValidateDecodedPayload("UpdateBalanceC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("UpdateBalanceC2S", "Reliable", RecieveCursor - EventStart, Player, table.pack(Value))
 			if RecievePredictionId ~= nil then
 				Load(PlayersMap[Player])
 				WritePredictionAckPayload("UpdateBalanceC2S", true, nil)
@@ -4205,14 +4291,14 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 			if #Events.Reliable[2] > 0 then
 				for _, Listener in Events.Reliable[2] do
-					task.spawn(Listener, Player, Value1, Value2)
+					task.spawn(Listener, Player, Value)
 				end
 			else
 				if #Queue.Reliable[2] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[2], {Player, Value1, Value2} :: {any})
+					table.insert(Queue.Reliable[2], {Player, Value} :: {any})
 				end
 			end
 		elseif Index == 4 then
@@ -4255,10 +4341,10 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if not CheckRateLimit(Player, "ClanActionC2S", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "ClanActionC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "ClanActionC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
-			local Success, Value = pcall(SerdesFunctions.ReadEVENT_ClanActionC2S)
+			local Success, Value1, Value2 = pcall(SerdesFunctions.ReadEVENT_ClanActionC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
-				RunHooks("Error", { Name = "ClanActionC2S", Source = Player, Channel = "Reliable", Error = Value })
+				RunHooks("Error", { Name = "ClanActionC2S", Source = Player, Channel = "Reliable", Error = Value1 })
 				if RecievePredictionId ~= nil then
 					Load(PlayersMap[Player])
 					WritePredictionAckPayload("ClanActionC2S", false, "MalformedPacket")
@@ -4266,8 +4352,8 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				end
 				RecoverMessage() continue
 			end
-			if not RuntimeSupport.ValidateDecodedPayload("ClanActionC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("ClanActionC2S", "Reliable", RecieveCursor - EventStart, Player, table.pack(Value))
+			if not RuntimeSupport.ValidateDecodedPayload("ClanActionC2S", Player, "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
+			TrackEventReceive("ClanActionC2S", "Reliable", RecieveCursor - EventStart, Player, table.pack(Value1, Value2))
 			if RecievePredictionId ~= nil then
 				Load(PlayersMap[Player])
 				WritePredictionAckPayload("ClanActionC2S", true, nil)
@@ -4275,14 +4361,14 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 			if #Events.Reliable[6] > 0 then
 				for _, Listener in Events.Reliable[6] do
-					task.spawn(Listener, Player, Value)
+					task.spawn(Listener, Player, Value1, Value2)
 				end
 			else
 				if #Queue.Reliable[6] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[6], {Player, Value} :: {any})
+					table.insert(Queue.Reliable[6], {Player, Value1, Value2} :: {any})
 				end
 			end
 		elseif Index == 8 then
@@ -4489,7 +4575,7 @@ local Returns = table.freeze({
 	StepReplication = StepReplication,
 
 	UpdateCratesC2S = {
-		On = function(Listener: (Player: Player, Value: any) -> ()): () -> ()
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("UpdateCratesC2S", Listener)
 			table.insert(Events.Reliable[0], Listener)
 			for Index, Arguments in Queue.Reliable[0] do
@@ -4506,26 +4592,26 @@ local Returns = table.freeze({
 		end
 	},
 	UpdateCratesS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value1: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, Value2: number): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("UpdateCratesS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
-			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value)
+			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value1, Value2)
 			local EventSize = SendCursor - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
-			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, Player, table.pack(Value))
+			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value1: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, Value2: number): ()
 			Load()
 			if not BeforeSend("UpdateCratesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
-			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value)
+			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value1, Value2)
 			local EventSize = SendCursor - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
-			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value))
+			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
@@ -4535,15 +4621,15 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value1: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, Value2: number): ()
 			Load()
 			if not BeforeSend("UpdateCratesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
-			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value)
+			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value1, Value2)
 			local EventSize = SendCursor - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
-			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value))
+			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
@@ -4553,15 +4639,15 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value1: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, Value2: number): ()
 			Load()
 			if not BeforeSend("UpdateCratesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
-			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value)
+			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value1, Value2)
 			local EventSize = SendCursor - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
-			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value))
+			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
@@ -4574,15 +4660,15 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value1: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, Value2: number): ()
 			Load()
 			if not BeforeSend("UpdateCratesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
-			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value)
+			SerdesFunctions.WriteEVENT_UpdateCratesS2C(Value1, Value2)
 			local EventSize = SendCursor - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
-			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value))
+			TrackEventSend("UpdateCratesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
 			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
@@ -4594,7 +4680,7 @@ local Returns = table.freeze({
 		end,
 	},
 	UpdateBalanceC2S = {
-		On = function(Listener: (Player: Player, Value1: number, Value2: number?) -> ()): () -> ()
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("UpdateBalanceC2S", Listener)
 			table.insert(Events.Reliable[2], Listener)
 			for Index, Arguments in Queue.Reliable[2] do
@@ -4699,7 +4785,7 @@ local Returns = table.freeze({
 		end,
 	},
 	ClanDataPacketC2S = {
-		On = function(Listener: (Player: Player, Value: any) -> ()): () -> ()
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("ClanDataPacketC2S", Listener)
 			table.insert(Events.Reliable[4], Listener)
 			for Index, Arguments in Queue.Reliable[4] do
@@ -4716,7 +4802,7 @@ local Returns = table.freeze({
 		end
 	},
 	ClanDataPacketS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value: { ClanName: string, PlayerList: { Player } }): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("ClanDataPacketS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4727,7 +4813,7 @@ local Returns = table.freeze({
 			TrackEventSend("ClanDataPacketS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value: { ClanName: string, PlayerList: { Player } }): ()
 			Load()
 			if not BeforeSend("ClanDataPacketS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4745,7 +4831,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value: { ClanName: string, PlayerList: { Player } }): ()
 			Load()
 			if not BeforeSend("ClanDataPacketS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4763,7 +4849,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value: { ClanName: string, PlayerList: { Player } }): ()
 			Load()
 			if not BeforeSend("ClanDataPacketS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4784,7 +4870,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value: { ClanName: string, PlayerList: { Player } }): ()
 			Load()
 			if not BeforeSend("ClanDataPacketS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4804,7 +4890,7 @@ local Returns = table.freeze({
 		end,
 	},
 	ClanActionC2S = {
-		On = function(Listener: (Player: Player, Value: any) -> ()): () -> ()
+		On = function(Listener: (Player: Player, Value1: string, Value2: Player?) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("ClanActionC2S", Listener)
 			table.insert(Events.Reliable[6], Listener)
 			for Index, Arguments in Queue.Reliable[6] do
@@ -4821,7 +4907,7 @@ local Returns = table.freeze({
 		end
 	},
 	ClanActionS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value: nil): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("ClanActionS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4832,7 +4918,7 @@ local Returns = table.freeze({
 			TrackEventSend("ClanActionS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value: nil): ()
 			Load()
 			if not BeforeSend("ClanActionS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4850,7 +4936,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value: nil): ()
 			Load()
 			if not BeforeSend("ClanActionS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4868,7 +4954,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value: nil): ()
 			Load()
 			if not BeforeSend("ClanActionS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4889,7 +4975,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value: nil): ()
 			Load()
 			if not BeforeSend("ClanActionS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4909,7 +4995,7 @@ local Returns = table.freeze({
 		end,
 	},
 	GetConfirmationC2S = {
-		On = function(Listener: (Player: Player, Value: any) -> ()): () -> ()
+		On = function(Listener: (Player: Player, Value: Player) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("GetConfirmationC2S", Listener)
 			table.insert(Events.Reliable[8], Listener)
 			for Index, Arguments in Queue.Reliable[8] do
@@ -4926,7 +5012,7 @@ local Returns = table.freeze({
 		end
 	},
 	GetConfirmationS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value: Player): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("GetConfirmationS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4937,7 +5023,7 @@ local Returns = table.freeze({
 			TrackEventSend("GetConfirmationS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value: Player): ()
 			Load()
 			if not BeforeSend("GetConfirmationS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4955,7 +5041,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value: Player): ()
 			Load()
 			if not BeforeSend("GetConfirmationS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4973,7 +5059,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value: Player): ()
 			Load()
 			if not BeforeSend("GetConfirmationS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4994,7 +5080,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value: Player): ()
 			Load()
 			if not BeforeSend("GetConfirmationS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -5014,7 +5100,7 @@ local Returns = table.freeze({
 		end,
 	},
 	DeathOptionsC2S = {
-		On = function(Listener: (Player: Player, Value: any) -> ()): () -> ()
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("DeathOptionsC2S", Listener)
 			table.insert(Events.Reliable[10], Listener)
 			for Index, Arguments in Queue.Reliable[10] do
@@ -5031,7 +5117,7 @@ local Returns = table.freeze({
 		end
 	},
 	DeathOptionsS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value: Player?): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("DeathOptionsS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -5042,7 +5128,7 @@ local Returns = table.freeze({
 			TrackEventSend("DeathOptionsS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value: Player?): ()
 			Load()
 			if not BeforeSend("DeathOptionsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -5060,7 +5146,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value: Player?): ()
 			Load()
 			if not BeforeSend("DeathOptionsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -5078,7 +5164,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value: Player?): ()
 			Load()
 			if not BeforeSend("DeathOptionsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -5099,7 +5185,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value: Player?): ()
 			Load()
 			if not BeforeSend("DeathOptionsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -5119,9 +5205,9 @@ local Returns = table.freeze({
 		end,
 	},
 	RequestClanDataFn = {
-		On = function(Listener: (Player, any) -> (any)): ()
-			Events.Reliable[12] = function(Player: Player, Value: any, InvocationIdentifier: number): ()
-				local ReturnValue: any;
+		On = function(Listener: (Player, string) -> ({ ClanName: string, PlayerList: { Player } })): ()
+			Events.Reliable[12] = function(Player: Player, Value: string, InvocationIdentifier: number): ()
+				local ReturnValue: { ClanName: string, PlayerList: { Player } };
 				local Success, Error = pcall(function ()
 					ReturnValue = Listener(Player, Value)
 				end)
@@ -5150,11 +5236,11 @@ local Returns = table.freeze({
 		end
 	},
 	GetInventoryFn = {
-		On = function(Listener: (Player, any) -> (any)): ()
-			Events.Reliable[13] = function(Player: Player, Value: any, InvocationIdentifier: number): ()
-				local ReturnValue: any;
+		On = function(Listener: (Player, nil) -> ({ { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, string?)): ()
+			Events.Reliable[13] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+				local ReturnValue1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, ReturnValue2: string?;
 				local Success, Error = pcall(function ()
-					ReturnValue = Listener(Player, Value)
+					ReturnValue1, ReturnValue2 = Listener(Player, Value)
 				end)
 				if not IsPlayerActive(Player) then return end
 				Load(PlayersMap[Player])
@@ -5167,7 +5253,7 @@ local Returns = table.freeze({
 					EndMessage(Frame)
 					warn(`"GetInventoryFn" encountered an error, {Error}`)
 				else
-					SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(ReturnValue, InvocationIdentifier)
+					SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(ReturnValue1, ReturnValue2, InvocationIdentifier)
 				end
 				PlayersMap[Player] = Save()
 			end

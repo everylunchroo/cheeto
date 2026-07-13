@@ -3628,94 +3628,103 @@ Events.Reliable[11] = {}
 Queue.Reliable[11] = table.create(256)
 Events.Unreliable[1] = {}
 Queue.Unreliable[1] = table.create(256)
-function SerdesFunctions.WriteEVENT_ServerMessageC2S(Value: any): ()
+function SerdesFunctions.WriteEVENT_ServerMessageC2S(Value: nil): ()
 	-- EVENT_ServerMessageC2S (0)
 	local Frame = BeginMessage(0)
-	-- Value: ServerMessageC2S
-	table.insert(SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_ServerMessageS2C(): (any)
+function SerdesFunctions.ReadEVENT_ServerMessageS2C(): (string)
 	-- Value: ServerMessageS2C
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
+	local Value = ReadStringValue(2)
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_GlobalMessageC2S(Value: any): ()
+function SerdesFunctions.WriteEVENT_GlobalMessageC2S(Value: nil): ()
 	-- EVENT_GlobalMessageC2S (2)
 	local Frame = BeginMessage(2)
-	-- Value: GlobalMessageC2S
-	table.insert(SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_GlobalMessageS2C(): (any)
+function SerdesFunctions.ReadEVENT_GlobalMessageS2C(): (string)
 	-- Value: GlobalMessageS2C
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
+	local Value = ReadStringValue(2)
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_SpectateC2S(Value: any): ()
+function SerdesFunctions.WriteEVENT_SpectateC2S(Value: nil): ()
 	-- EVENT_SpectateC2S (4)
 	local Frame = BeginMessage(4)
-	-- Value: SpectateC2S
-	table.insert(SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_SpectateS2C(): (any)
+function SerdesFunctions.ReadEVENT_SpectateS2C(): (Player?, string?)
 	-- Value: SpectateS2C
+	-- Value1: SpectateS2C
+	local Value1
 	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+	if typeof(RecieveInstances[RecieveInstanceCursor]) == "Instance" then
+		RecieveInstanceCursor -= 1
+		-- Value1: SpectateS2C
+		RecieveInstanceCursor += 1
+		Value1 = RecieveInstances[RecieveInstanceCursor]
+		if typeof(Value1) ~= "Instance" then error(`Expected an Instance, got {typeof(Value1)} instead.`) end
+		if not Value1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value1.ClassName}" instead.`) end
+	end
+	-- Value2: SpectateS2C
+	local Value2
+	if ReadBit() == true then
+		-- Value2: SpectateS2C
+		Value2 = ReadStringValue(2)
+	end
+	return Value1, Value2
 end
 
-function SerdesFunctions.WriteEVENT_TrackC2S(Value: any): ()
+function SerdesFunctions.WriteEVENT_TrackC2S(Value: nil): ()
 	-- EVENT_TrackC2S (6)
 	local Frame = BeginMessage(6)
-	-- Value: TrackC2S
-	table.insert(SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_TrackS2C(): (any)
+function SerdesFunctions.ReadEVENT_TrackS2C(): ({ Player })
 	-- Value: TrackS2C
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
+	-- START ARRAY
+	local Length = ReadLength(2)
+	if Length < 0 then error(`Expected "Length" to be larger than 0, got {Length} instead.`) end
+	if Length > 65535 then error(`Expected "Length" to be smaller than 65535, got {Length} instead.`) end
+	local Value = table.create(Length)
+	for Index = 1, Length do
+		-- Item_1: TrackS2C
+		RecieveInstanceCursor += 1
+		local Item_1 = RecieveInstances[RecieveInstanceCursor]
+		if typeof(Item_1) ~= "Instance" then error(`Expected an Instance, got {typeof(Item_1)} instead.`) end
+		if not Item_1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Item_1.ClassName}" instead.`) end
+		table.insert(Value, Item_1)
+	end
+	-- END ARRAY
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_UntrackC2S(Value: any): ()
+function SerdesFunctions.WriteEVENT_UntrackC2S(Value: nil): ()
 	-- EVENT_UntrackC2S (8)
 	local Frame = BeginMessage(8)
-	-- Value: UntrackC2S
-	table.insert(SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_UntrackS2C(): (any)
-	-- Value: UntrackS2C
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+function SerdesFunctions.ReadEVENT_UntrackS2C(): (nil)
+	return nil
 end
 
-function SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value: any): ()
+function SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value: Player): ()
 	-- EVENT_SwapRemoteC2S (10)
 	local Frame = BeginMessage(10)
 	-- Value: SwapRemoteC2S
-	table.insert(SendInstances, if Value == nil then Null else Value)
+	table.insert(SendInstances, Value or Null)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_SwapRemoteS2C(): (any)
-	-- Value: SwapRemoteS2C
-	RecieveInstanceCursor += 1
-	local Value = RecieveInstances[RecieveInstanceCursor]
-	return Value
+function SerdesFunctions.ReadEVENT_SwapRemoteS2C(): (nil)
+	return nil
 end
 
 function SerdesFunctions.WriteEVENT_TickSyncC2S(Value: nil): ()
@@ -4078,24 +4087,24 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			if not CheckRateLimit("Server", "SpectateS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "SpectateS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "SpectateS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
-			local Success, Value = pcall(SerdesFunctions.ReadEVENT_SpectateS2C)
+			local Success, Value1, Value2 = pcall(SerdesFunctions.ReadEVENT_SpectateS2C)
 			if Success ~= true then
 				DropPacket("Server", "Reliable", "MalformedPacket", Size)
-				RunHooks("Error", { Name = "SpectateS2C", Source = "Server", Channel = "Reliable", Error = Value })
+				RunHooks("Error", { Name = "SpectateS2C", Source = "Server", Channel = "Reliable", Error = Value1 })
 				RecoverMessage() continue
 			end
-			if not RuntimeSupport.ValidateDecodedPayload("SpectateS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("SpectateS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			if not RuntimeSupport.ValidateDecodedPayload("SpectateS2C", "Server", "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
+			TrackEventReceive("SpectateS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value1, Value2))
 			if #Events.Reliable[5] > 0 then
 				for _, Listener in Events.Reliable[5] do
-					task.spawn(Listener, Value)
+					task.spawn(Listener, Value1, Value2)
 				end
 			else
 				if #Queue.Reliable[5] >= 256 then
 					DropPacket("Server", "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[5], {Value} :: {any})
+					table.insert(Queue.Reliable[5], {Value1, Value2} :: {any})
 				end
 			end
 		elseif Index == 7 then
@@ -4256,7 +4265,7 @@ local Returns = table.freeze({
 	StepReplication = StepReplication,
 
 	ServerMessageC2S = {
-		Fire = function(Value: any): ()
+		Fire = function(Value: nil): ()
 			if not BeforeSend("ServerMessageC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
@@ -4265,7 +4274,7 @@ local Returns = table.freeze({
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
 			TrackEventSend("ServerMessageC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
-		Predict = function(Value: any): number
+		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("ServerMessageC2S", table.pack(Value))
 			if not BeforeSend("ServerMessageC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4281,7 +4290,7 @@ local Returns = table.freeze({
 		end
 	},
 	ServerMessageS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value: string) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("ServerMessageS2C", Listener)
 			table.insert(Events.Reliable[1], Listener)
 			for Index, Arguments in Queue.Reliable[1] do
@@ -4298,7 +4307,7 @@ local Returns = table.freeze({
 		end
 	},
 	GlobalMessageC2S = {
-		Fire = function(Value: any): ()
+		Fire = function(Value: nil): ()
 			if not BeforeSend("GlobalMessageC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
@@ -4307,7 +4316,7 @@ local Returns = table.freeze({
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
 			TrackEventSend("GlobalMessageC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
-		Predict = function(Value: any): number
+		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("GlobalMessageC2S", table.pack(Value))
 			if not BeforeSend("GlobalMessageC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4323,7 +4332,7 @@ local Returns = table.freeze({
 		end
 	},
 	GlobalMessageS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value: string) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("GlobalMessageS2C", Listener)
 			table.insert(Events.Reliable[3], Listener)
 			for Index, Arguments in Queue.Reliable[3] do
@@ -4340,7 +4349,7 @@ local Returns = table.freeze({
 		end
 	},
 	SpectateC2S = {
-		Fire = function(Value: any): ()
+		Fire = function(Value: nil): ()
 			if not BeforeSend("SpectateC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
@@ -4349,7 +4358,7 @@ local Returns = table.freeze({
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
 			TrackEventSend("SpectateC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
-		Predict = function(Value: any): number
+		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("SpectateC2S", table.pack(Value))
 			if not BeforeSend("SpectateC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4365,7 +4374,7 @@ local Returns = table.freeze({
 		end
 	},
 	SpectateS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value1: Player?, Value2: string?) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("SpectateS2C", Listener)
 			table.insert(Events.Reliable[5], Listener)
 			for Index, Arguments in Queue.Reliable[5] do
@@ -4382,7 +4391,7 @@ local Returns = table.freeze({
 		end
 	},
 	TrackC2S = {
-		Fire = function(Value: any): ()
+		Fire = function(Value: nil): ()
 			if not BeforeSend("TrackC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
@@ -4391,7 +4400,7 @@ local Returns = table.freeze({
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
 			TrackEventSend("TrackC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
-		Predict = function(Value: any): number
+		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("TrackC2S", table.pack(Value))
 			if not BeforeSend("TrackC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4407,7 +4416,7 @@ local Returns = table.freeze({
 		end
 	},
 	TrackS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value: { Player }) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("TrackS2C", Listener)
 			table.insert(Events.Reliable[7], Listener)
 			for Index, Arguments in Queue.Reliable[7] do
@@ -4424,7 +4433,7 @@ local Returns = table.freeze({
 		end
 	},
 	UntrackC2S = {
-		Fire = function(Value: any): ()
+		Fire = function(Value: nil): ()
 			if not BeforeSend("UntrackC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
@@ -4433,7 +4442,7 @@ local Returns = table.freeze({
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
 			TrackEventSend("UntrackC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
-		Predict = function(Value: any): number
+		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("UntrackC2S", table.pack(Value))
 			if not BeforeSend("UntrackC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4449,7 +4458,7 @@ local Returns = table.freeze({
 		end
 	},
 	UntrackS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value: nil) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("UntrackS2C", Listener)
 			table.insert(Events.Reliable[9], Listener)
 			for Index, Arguments in Queue.Reliable[9] do
@@ -4466,7 +4475,7 @@ local Returns = table.freeze({
 		end
 	},
 	SwapRemoteC2S = {
-		Fire = function(Value: any): ()
+		Fire = function(Value: Player): ()
 			if not BeforeSend("SwapRemoteC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = SendCursor
@@ -4475,7 +4484,7 @@ local Returns = table.freeze({
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
 			TrackEventSend("SwapRemoteC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
-		Predict = function(Value: any): number
+		Predict = function(Value: Player): number
 			local PredictionId = BeginPrediction("SwapRemoteC2S", table.pack(Value))
 			if not BeforeSend("SwapRemoteC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -4491,7 +4500,7 @@ local Returns = table.freeze({
 		end
 	},
 	SwapRemoteS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value: nil) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("SwapRemoteS2C", Listener)
 			table.insert(Events.Reliable[11], Listener)
 			for Index, Arguments in Queue.Reliable[11] do

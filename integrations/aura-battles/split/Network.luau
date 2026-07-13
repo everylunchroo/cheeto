@@ -37,15 +37,8 @@ local FUNCTION_GROUP = {
 	GetClanList = 3,
 }
 
--- Field-typed hot remotes: schema Data is a precise type pack, so the proxy passes
--- args through natively (no table.pack) for real buffer packing. Everything else
--- uses the lossless unknown-packed path.
-local TYPED = {
-	UpdateBalance = true, -- (f64, f64?)
-	PowerGain = true,     -- f64
-	RegisterKill = true,  -- empty
-	TickSync = true,      -- C2S empty / S2C f64
-}
+-- Every remote is fully field-typed in the split schemas, so the proxy passes
+-- args through natively (no table.pack) for real per-field buffer packing.
 
 -- Require the 3 generated Cheeto modules for this side. Server modules live in
 -- ServerScriptService (never shipped to clients); client modules in Rep.Storage.
@@ -100,48 +93,24 @@ local function makeSignal(register)
 	}
 end
 
-local function newEventProxy(c2s, s2c, typed)
+local function newEventProxy(c2s, s2c)
 	local proxy = {}
-
-	if typed then
-		-- native passthrough: schema types the args, real buffer packing
-		function proxy:FireServer(...) c2s.Fire(...) end
-		function proxy:FireClient(player, ...) s2c.Fire(player, ...) end
-		function proxy:FireAllClients(...) s2c.FireAll(...) end
-		proxy.OnServerEvent = makeSignal(function(fn) return c2s.On(fn) end)
-		proxy.OnClientEvent = makeSignal(function(fn) return s2c.On(fn) end)
-	else
-		-- lossless unknown-packed: one table.pack payload, any shape survives
-		function proxy:FireServer(...) c2s.Fire(table.pack(...)) end
-		function proxy:FireClient(player, ...) s2c.Fire(player, table.pack(...)) end
-		function proxy:FireAllClients(...) s2c.FireAll(table.pack(...)) end
-		proxy.OnServerEvent = makeSignal(function(fn)
-			return c2s.On(function(player, packed) fn(player, table.unpack(packed, 1, packed.n)) end)
-		end)
-		proxy.OnClientEvent = makeSignal(function(fn)
-			return s2c.On(function(packed) fn(table.unpack(packed, 1, packed.n)) end)
-		end)
-	end
-
+	function proxy:FireServer(...) c2s.Fire(...) end
+	function proxy:FireClient(player, ...) s2c.Fire(player, ...) end
+	function proxy:FireAllClients(...) s2c.FireAll(...) end
+	proxy.OnServerEvent = makeSignal(function(fn) return c2s.On(fn) end)
+	proxy.OnClientEvent = makeSignal(function(fn) return s2c.On(fn) end)
 	return proxy
 end
 
 local function newFunctionProxy(fn)
 	local proxy = {
-		InvokeServer = function(_, ...)
-			local packed = fn.Invoke(table.pack(...))
-			if type(packed) == "table" then
-				return table.unpack(packed, 1, packed.n or #packed)
-			end
-			return packed
-		end,
+		InvokeServer = function(_, ...) return fn.Invoke(...) end,
 	}
 	return setmetatable(proxy, {
 		__newindex = function(_, key, value)
 			if key == "OnServerInvoke" then
-				fn.On(function(player, packed)
-					return table.pack(value(player, table.unpack(packed, 1, packed.n)))
-				end)
+				fn.On(function(player, ...) return value(player, ...) end)
 			else
 				rawset(proxy, key, value)
 			end
@@ -154,7 +123,7 @@ function Network:GetRemote(Name: string)
 	local group = EVENT_GROUP[Name]
 	assert(group, "[Network] unknown remote '" .. tostring(Name) .. "' - add it to the Cheeto schema + manifest")
 	local net = nets[group]
-	local proxy = newEventProxy(net[Name .. "C2S"], net[Name .. "S2C"], TYPED[Name])
+	local proxy = newEventProxy(net[Name .. "C2S"], net[Name .. "S2C"])
 	remoteCache[Name] = proxy
 	return proxy
 end

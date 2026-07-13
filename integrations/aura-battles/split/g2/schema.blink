@@ -7,25 +7,28 @@ option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "ABNet2"
 
+struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
+struct CrateStock { RareCrate: CrateSlots, LegendaryCrate: CrateSlots, MythicalCrate: CrateSlots }
+struct Aura { AuraId: string, AuraName: string, FirstOwnerUserId: f64, ObtainedDate: f64, AmountOfTrades: u32 }
+struct ClanPacket { ClanName: string, PlayerList: Instance(Player)[] }
+
 event UpdateCratesC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event UpdateCratesS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: (CrateStock, f64)
 }
 
 event UpdateBalanceC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: (f64, f64?)
+    Call: ManyAsync
 }
 
 event UpdateBalanceS2C {
@@ -38,68 +41,64 @@ event UpdateBalanceS2C {
 event ClanDataPacketC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event ClanDataPacketS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: ClanPacket
 }
 
 event ClanActionC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: (string, Instance(Player)?)
 }
 
 event ClanActionS2C {
     From: Server,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event GetConfirmationC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: Instance(Player)
 }
 
 event GetConfirmationS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: Instance(Player)
 }
 
 event DeathOptionsC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync,
-    Data: unknown
+    Call: ManyAsync
 }
 
 event DeathOptionsS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: Instance(Player)?
 }
 
 function RequestClanDataFn {
     Yield: Coroutine,
-    Data: unknown,
-    Return: unknown
+    Data: string,
+    Return: ClanPacket
 }
 
 function GetInventoryFn {
     Yield: Coroutine,
-    Data: unknown,
-    Return: unknown
+    Return: (Aura[]?, string?)
 }
 

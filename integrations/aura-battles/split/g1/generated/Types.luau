@@ -3602,6 +3602,11 @@ local Queue: any = {
     Unreliable = table.create(256)
 }
 
+export type CrateSlots = { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
+export type CrateStock = { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }
+export type MinimapMeta = { minX: number, maxX: number, minZ: number, maxZ: number, w: number, h: number, total: number, chunks: number }
+export type MinimapPacket = { Kind: "Meta", Data: { minX: number, maxX: number, minZ: number, maxZ: number, w: number, h: number, total: number, chunks: number } } | { Kind: "Chunk", Index: number, Data: buffer }
+export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
 
 
 

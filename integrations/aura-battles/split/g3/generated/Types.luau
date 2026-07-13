@@ -3602,6 +3602,8 @@ local Queue: any = {
     Unreliable = table.create(256)
 }
 
+export type Aura = { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number }
+export type ClanListMap = {[string]: { Player }}
 
 
 
