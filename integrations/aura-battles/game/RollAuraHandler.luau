@@ -78,8 +78,8 @@ local function makeCard(name, parent, index)
 	local cols = colorsOf(name)
 	local card = Instance.new("Frame")
 	card.Size = UDim2.fromOffset(CARD_W, CARD_H)
-	card.AnchorPoint = Vector2.new(0, 0.5)
-	card.Position = UDim2.new(0, (index - 1) * PITCH, 0.5, 0)
+	card.AnchorPoint = Vector2.new(0.5, 0.5) -- centred so the winner pop grows from the middle, not rightward
+	card.Position = UDim2.new(0, (index - 1) * PITCH + CARD_W / 2, 0.5, 0)
 	card.BackgroundColor3 = cols[1]
 	card.BorderSizePixel = 0
 	card.ZIndex = 52
