@@ -52,6 +52,9 @@ map ClanListMap = { [string]: Instance(Player)?[] }
 `,
   4: `\n`,
   5: `\n`,
+  6: `
+struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), Sig: string(0..96) }
+`,
 };
 
 // c2s / s2c: null => no Data line (empty payload), undefined => direction absent.
@@ -107,6 +110,20 @@ const GROUPS = {
       Jail: { c2s: null },
       SwapRemote: { c2s: "Instance(Player)" },
       TickSync: { c2s: null, s2c: "f64", unreliable: true },
+    },
+    functions: {},
+    channels: {},
+  },
+  // The anti-cheat channel rides Cheeto like everything else, so no plaintext
+  // RemoteEvent survives in the place. Its own group = its own RemoteScope,
+  // WireIds and rate limits, isolated from gameplay traffic. Payloads stay
+  // HMAC-signed on top (SecureReport); buffer packing is not authentication.
+  6: {
+    events: {
+      SecHello: { c2s: null },
+      SecChallenge: { s2c: "(string, string)" },
+      SecReport: { c2s: "SecReportData" },
+      SecControl: { s2c: "(string, f64)" },
     },
     functions: {},
     channels: {},

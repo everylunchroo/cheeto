@@ -49,6 +49,13 @@ local EVENTS = {
 	SwapRemote = { Group = 4, C2S = true },
 	TickSync = { Group = 4, C2S = true, S2C = true },
 
+	--> Anti-cheat channel. Its own group means its own RemoteScope, WireIds and
+	--> rate limits, isolated from gameplay traffic.
+	SecHello = { Group = 6, C2S = true },
+	SecChallenge = { Group = 6, S2C = true },
+	SecReport = { Group = 6, C2S = true },
+	SecControl = { Group = 6, S2C = true },
+
 	ServerMessage = { Group = 5, S2C = true },
 	GlobalMessage = { Group = 5, S2C = true },
 	Spectate = { Group = 5, S2C = true },
@@ -256,11 +263,24 @@ end
 	Every manifest entry is bound by default: a controller should not have to be
 	registered anywhere to talk on a route it already knows the name of.
 ]]
+--> Kept off the shared controller connection: the anti-cheat channel is owned
+--> by SecureChannel, which holds the session secret. Reachable via GetRemote
+--> when explicitly named, so the detectors still work.
+local SECURITY_ROUTES = {
+	SecHello = true,
+	SecChallenge = true,
+	SecReport = true,
+	SecControl = true,
+}
+
 local function BuildRoutes(Only: { [string]: boolean }?)
 	local Routes = {}
 
 	for Name, Entry in EVENTS do
 		if Only and not Only[Name] then
+			continue
+		end
+		if not Only and SECURITY_ROUTES[Name] then
 			continue
 		end
 

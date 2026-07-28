@@ -1,0 +1,38 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABRNet6"
+
+struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), Sig: string(0..96) }
+
+event SecHelloC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync
+}
+
+event SecChallengeS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (string, string)
+}
+
+event SecReportC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: SecReportData
+}
+
+event SecControlS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (string, f64)
+}
+
