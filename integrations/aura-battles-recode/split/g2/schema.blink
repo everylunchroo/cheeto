@@ -1,0 +1,59 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABRNet2"
+
+struct Aura { AuraId: string, AuraName: string, FirstOwnerUserId: f64, ObtainedDate: f64, AmountOfTrades: u32 }
+struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
+struct CrateStock { RareCrate: CrateSlots, LegendaryCrate: CrateSlots, MythicalCrate: CrateSlots }
+struct CrateState { Stock: CrateStock, RefreshAt: f64 }
+
+event UpdateBalanceS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (f64, f64?)
+}
+
+event UpdateInventoryS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (Aura[], string)
+}
+
+event EquipAuraC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string
+}
+
+event UpdateUIS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (f64, f64, f64, f64)
+}
+
+function GetBalanceFn {
+    Yield: Coroutine,
+    Return: f64
+}
+
+function GetInventoryFn {
+    Yield: Coroutine,
+    Return: (Aura[]?, string?)
+}
+
+channel Crates {
+    Scope: Global,
+    TickRate: 5,
+    Delta: true,
+    Data: CrateState
+}
+

@@ -1,0 +1,73 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABRNet1"
+
+enum CellMode = { animate, damage, heal }
+struct RevengeData {
+    TargetName: string,
+    TargetPosition: vector,
+    Angle: f32,
+    TilePositions: vector[],
+    Altitude: f32,
+    Distance: f32,
+    Speed: f32,
+    LockLead: f32,
+    BombCount: f32,
+    BombWindow: f32,
+    FallTime: f32,
+    PlayerSpread: f32,
+    TileSpread: f32
+}
+
+event TerritoryCellsC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync
+}
+
+event TerritoryCellsS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (f64, buffer?, CellMode?)
+}
+
+event PaintTerritoryC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: boolean
+}
+
+event RevengeStrikeFXS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: RevengeData
+}
+
+event RollAuraS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string[]
+}
+
+event RegisterKillS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync
+}
+
+event PowerGainS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: f64
+}
+

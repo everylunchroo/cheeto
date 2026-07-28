@@ -1,0 +1,79 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABRNet3"
+
+struct ClanPacket { ClanName: string, PlayerList: Instance(Player)?[] }
+map ClanListMap = { [string]: Instance(Player)?[] }
+
+event ClanDataPacketS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: ClanPacket
+}
+
+event ClanActionC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (string, Instance(Player)?)
+}
+
+event CreateClanC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string
+}
+
+event CreateClanS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string
+}
+
+event RequestClanJoinC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string
+}
+
+event UpdateClanUIS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string
+}
+
+event GetConfirmationC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: Instance(Player)
+}
+
+event GetConfirmationS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: Instance(Player)
+}
+
+function RequestClanDataFn {
+    Yield: Coroutine,
+    Data: string,
+    Return: ClanPacket
+}
+
+function GetClanListFn {
+    Yield: Coroutine,
+    Return: ClanListMap
+}
+

@@ -1,0 +1,386 @@
+--!nonstrict
+--[[
+	Network -- Cheeto transport chokepoint.
+
+	Same four accessors the game already calls, so no call site had to change:
+	`:GetRemote` and `:GetFunction` now hand back proxies that ride Cheeto's
+	buffer transport instead of RemoteEvent/RemoteFunction instances, while
+	`:GetBindable`/`:GetBindableFunction` stay instance-backed (a bindable never
+	crosses the network, so there is nothing to pack).
+
+	Generated endpoints are split across five modules only because Studio
+	rejects a Script.Source over 200,000 chars and every generated module
+	inlines the whole Cheeto runtime. MANIFEST below maps a name to its group;
+	it MUST stay in sync with integrations/aura-battles-recode/gen.js.
+
+	Source of truth: C:\dev\cheeto\integrations\aura-battles-recode\split\Network.luau
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local IS_SERVER = RunService:IsServer()
+
+--> name -> { Group, C2S, S2C }. A direction absent here is absent from the
+--> schema, so calling it is a bug rather than a silent no-op.
+local EVENTS = {
+	TerritoryCells = { Group = 1, C2S = true, S2C = true },
+	PaintTerritory = { Group = 1, C2S = true },
+	RevengeStrikeFX = { Group = 1, S2C = true },
+	RollAura = { Group = 1, S2C = true },
+	RegisterKill = { Group = 1, S2C = true },
+	PowerGain = { Group = 1, S2C = true },
+
+	UpdateBalance = { Group = 2, S2C = true },
+	UpdateInventory = { Group = 2, S2C = true },
+	EquipAura = { Group = 2, C2S = true },
+	UpdateUI = { Group = 2, S2C = true },
+
+	ClanDataPacket = { Group = 3, S2C = true },
+	ClanAction = { Group = 3, C2S = true },
+	CreateClan = { Group = 3, C2S = true, S2C = true },
+	RequestClanJoin = { Group = 3, C2S = true },
+	UpdateClanUI = { Group = 3, S2C = true },
+	GetConfirmation = { Group = 3, C2S = true, S2C = true },
+
+	EquipClass = { Group = 4, C2S = true, S2C = true },
+	DeathOptions = { Group = 4, S2C = true },
+	Jail = { Group = 4, C2S = true },
+	SwapRemote = { Group = 4, C2S = true },
+	TickSync = { Group = 4, C2S = true, S2C = true },
+
+	ServerMessage = { Group = 5, S2C = true },
+	GlobalMessage = { Group = 5, S2C = true },
+	Spectate = { Group = 5, S2C = true },
+	Track = { Group = 5, S2C = true },
+	Untrack = { Group = 5, S2C = true },
+}
+
+local FUNCTIONS = {
+	GetBalance = 2,
+	GetInventory = 2,
+	RequestClanData = 3,
+	GetClanList = 3,
+}
+
+local CHANNELS = {
+	Crates = 2,
+}
+
+local NetworkFolder = ReplicatedStorage:WaitForChild("NetworkFolder")
+
+local Modules = {}
+local function GetModule(Group: number)
+	local Cached = Modules[Group]
+	if Cached then
+		return Cached
+	end
+
+	local Folder = ReplicatedStorage:WaitForChild("CheetoNet")
+	local Module = if IS_SERVER
+		then require(game:GetService("ServerScriptService"):WaitForChild("CheetoNet"):WaitForChild("Server" .. Group))
+		else require(Folder:WaitForChild("Client" .. Group))
+
+	Modules[Group] = Module
+	return Module
+end
+
+--[[ Signal shim -------------------------------------------------------------
+
+	Cheeto's `.On(listener)` returns a plain disconnect function, but the game
+	calls `.OnServerEvent:Connect(...)` and hands those signals to Trove, which
+	expects something with `:Disconnect()`. This wraps one into the other.
+]]
+local function MakeSignal(Subscribe: ((...any) -> ()) -> (() -> ())?)
+	local Signal = {}
+
+	function Signal:Connect(Listener: (...any) -> ())
+		if Subscribe == nil then
+			error("[Network]: this event has no such direction in the schema.", 2)
+		end
+
+		local Disconnect = Subscribe(Listener)
+		local Connection = { Connected = true }
+
+		function Connection:Disconnect()
+			if not self.Connected then
+				return
+			end
+			self.Connected = false
+			if type(Disconnect) == "function" then
+				Disconnect()
+			end
+		end
+
+		Connection.Destroy = Connection.Disconnect
+		return Connection
+	end
+
+	function Signal:Once(Listener: (...any) -> ())
+		local Connection
+		Connection = self:Connect(function(...)
+			Connection:Disconnect()
+			Listener(...)
+		end)
+		return Connection
+	end
+
+	function Signal:Wait()
+		local Thread = coroutine.running()
+		local Connection
+		Connection = self:Connect(function(...)
+			Connection:Disconnect()
+			task.spawn(Thread, ...)
+		end)
+		return coroutine.yield()
+	end
+
+	return Signal
+end
+
+local function Missing(Name: string, What: string): any
+	return function()
+		error(`[Network]: "{Name}" has no {What} direction in the schema.`, 2)
+	end
+end
+
+local RemoteCache = {}
+local FunctionCache = {}
+
+local function Network_GetRemote(_, Name: string)
+	local Cached = RemoteCache[Name]
+	if Cached then
+		return Cached
+	end
+
+	local Entry = EVENTS[Name]
+	if not Entry then
+		--> Loud on purpose: falling back to a raw RemoteEvent would quietly put
+		--> this traffic back in the clear, which is the thing we are removing.
+		error(`[Network]: "{Name}" is not in the Cheeto manifest. Add it to gen.js and regenerate.`, 2)
+	end
+
+	local Module = GetModule(Entry.Group)
+	local C2S = if Entry.C2S then Module[Name .. "C2S"] else nil
+	local S2C = if Entry.S2C then Module[Name .. "S2C"] else nil
+
+	local Proxy = {}
+
+	if IS_SERVER then
+		Proxy.FireClient = if S2C then function(_, Player: Player, ...) return S2C.Fire(Player, ...) end else Missing(Name, "server-to-client")
+		Proxy.FireAllClients = if S2C then function(_, ...) return S2C.FireAll(...) end else Missing(Name, "server-to-client")
+		Proxy.OnServerEvent = MakeSignal(if C2S then C2S.On else nil)
+	else
+		Proxy.FireServer = if C2S then function(_, ...) return C2S.Fire(...) end else Missing(Name, "client-to-server")
+		Proxy.OnClientEvent = MakeSignal(if S2C then S2C.On else nil)
+	end
+
+	Proxy.Name = Name
+	RemoteCache[Name] = Proxy
+	return Proxy
+end
+
+local function Network_GetFunction(_, Name: string)
+	local Cached = FunctionCache[Name]
+	if Cached then
+		return Cached
+	end
+
+	local Group = FUNCTIONS[Name]
+	if not Group then
+		error(`[Network]: "{Name}" is not in the Cheeto manifest. Add it to gen.js and regenerate.`, 2)
+	end
+
+	local Endpoint = GetModule(Group)[Name .. "Fn"]
+	local Proxy = { Name = Name }
+
+	if IS_SERVER then
+		--> `OnServerInvoke = f` is an assignment in the game code, so the
+		--> handler has to be trapped by __newindex rather than stored. Only one
+		--> listener is ever registered: reassigning replaces the handler, which
+		--> is what a real RemoteFunction does.
+		local Registered = false
+		setmetatable(Proxy, {
+			__newindex = function(self, Key, Value)
+				if Key == "OnServerInvoke" then
+					rawset(self, "_Handler", Value)
+					if not Registered then
+						Registered = true
+						Endpoint.On(function(Player: Player, ...)
+							local Handler = rawget(Proxy, "_Handler")
+							if Handler then
+								return Handler(Player, ...)
+							end
+							return nil
+						end)
+					end
+					return
+				end
+				rawset(self, Key, Value)
+			end,
+			__index = function(self, Key)
+				if Key == "OnServerInvoke" then
+					return rawget(self, "_Handler")
+				end
+				return nil
+			end,
+		})
+	else
+		function Proxy:InvokeServer(...)
+			return Endpoint.Invoke(...)
+		end
+	end
+
+	FunctionCache[Name] = Proxy
+	return Proxy
+end
+
+--> State channels are read through the same accessor style so a plain
+--> LocalScript can reach them without waiting on controller injection.
+local function Network_GetChannel(_, Name: string)
+	local Group = CHANNELS[Name]
+	if not Group then
+		error(`[Network]: "{Name}" is not a Cheeto state channel.`, 2)
+	end
+	return GetModule(Group)[Name]
+end
+
+--[[ Controller connections --------------------------------------------------
+
+	Cheeto's `Connection` wants one object per route exposing `Fire`/`On`, but a
+	route here is two schema entries (NameC2S and NameS2C) living in a generated
+	module. These adapters glue the pair back together so a controller can say
+	`connection:Send("EquipAura", name)` and `connection:On("RollAura", fn)`
+	against the same friendly name.
+
+	Every manifest entry is bound by default: a controller should not have to be
+	registered anywhere to talk on a route it already knows the name of.
+]]
+local function BuildRoutes(Only: { [string]: boolean }?)
+	local Routes = {}
+
+	for Name, Entry in EVENTS do
+		if Only and not Only[Name] then
+			continue
+		end
+
+		local Module = GetModule(Entry.Group)
+		local C2S = if Entry.C2S then Module[Name .. "C2S"] else nil
+		local S2C = if Entry.S2C then Module[Name .. "S2C"] else nil
+		local Route = {}
+
+		if IS_SERVER then
+			--> S2C.Fire is (Player, ...), which is exactly what Connection:Send
+			--> feeds it when the connection carries a Target.
+			if S2C then
+				Route.Fire = S2C.Fire
+				Route.FireAll = S2C.FireAll
+			end
+			if C2S then
+				Route.On = C2S.On
+			end
+		else
+			if C2S then
+				Route.Fire = C2S.Fire
+			end
+			if S2C then
+				Route.On = S2C.On
+			end
+		end
+
+		if next(Route) ~= nil then
+			Routes[Name] = Route
+		end
+	end
+
+	for Name, Group in FUNCTIONS do
+		if Only and not Only[Name] then
+			continue
+		end
+		local Endpoint = GetModule(Group)[Name .. "Fn"]
+		Routes[Name] = if IS_SERVER then { On = Endpoint.On } else { Invoke = Endpoint.Invoke }
+	end
+
+	return Routes
+end
+
+local function BuildState(Only: { [string]: boolean }?)
+	local State = {}
+	for Name, Group in CHANNELS do
+		if Only and not Only[Name] then
+			continue
+		end
+		State[Name] = GetModule(Group)[Name]
+	end
+	return State
+end
+
+local AllRoutes, AllState
+
+--> Target is the player for a per-player server connection; omit it on the
+--> client and for server-wide broadcast connections.
+local function Network_CreateConnection(_, Options: { Target: any?, Only: { string }? }?)
+	Options = Options or {}
+
+	local Only: { [string]: boolean }? = nil
+	if Options.Only then
+		Only = {}
+		for _, Name in Options.Only do
+			Only[Name] = true
+		end
+	end
+
+	--> The server builds one connection per player, so the adapter tables are
+	--> built once and shared; Connection.new clones them and only Target differs.
+	local Routes, State
+	if Only then
+		Routes, State = BuildRoutes(Only), BuildState(Only)
+	else
+		if not AllRoutes then
+			AllRoutes, AllState = BuildRoutes(nil), BuildState(nil)
+		end
+		Routes, State = AllRoutes, AllState
+	end
+
+	--> Connection.new is the same RuntimeSupport function in every generated
+	--> module, so which group supplies it does not matter.
+	return GetModule(1).Connection.new({
+		Target = Options.Target,
+		Routes = Routes,
+		State = State,
+	})
+end
+
+local Network = {}
+
+Network.GetRemote = Network_GetRemote
+Network.GetFunction = Network_GetFunction
+Network.GetChannel = Network_GetChannel
+Network.CreateConnection = Network_CreateConnection
+
+--> Bindables never leave the machine, so they stay real instances.
+local function InstanceAccessor(ClassName: string)
+	return function(_, Name: string)
+		if IS_SERVER then
+			local Existing = NetworkFolder:FindFirstChild(Name)
+			if not Existing then
+				Existing = Instance.new(ClassName)
+				Existing.Name = Name
+				Existing.Parent = NetworkFolder
+			end
+			return Existing
+		end
+		return NetworkFolder:WaitForChild(Name, 10)
+	end
+end
+
+Network.GetBindable = InstanceAccessor("BindableEvent")
+Network.GetBindableFunction = InstanceAccessor("BindableFunction")
+
+--> Nothing uses this any more (TickModule.Sync became the TickSync event), but
+--> the accessor stays so an unmigrated caller fails loudly instead of silently.
+function Network:GetUnreliableEvent(Name: string): never
+	error(`[Network]: GetUnreliableEvent("{Name}") is retired; declare it in gen.js as Type: Unreliable.`, 2)
+end
+
+return Network

@@ -1,0 +1,157 @@
+// Spec of record for the "aura battles recode" Cheeto wire surface.
+// Edit this file, then `node gen.js` to rewrite every split/gN/schema.blink.
+//
+// Split into groups because Studio rejects a Script.Source over 200,000 chars
+// and each generated module inlines the whole ~140KB Cheeto runtime. Keep the
+// group manifest in split/Network.luau in sync with GROUPS below.
+
+const fs = require("fs");
+const path = require("path");
+
+const HEADER = (scope) => `option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "${scope}"
+`;
+
+// Player-instance array ELEMENTS are optional on purpose. A non-optional
+// Instance(Player) raises a deserialize error and drops the whole packet if a
+// listed player leaves mid-send; raw remotes used to deliver a nil hole.
+const TYPES = {
+  1: `
+enum CellMode = { animate, damage, heal }
+struct RevengeData {
+    TargetName: string,
+    TargetPosition: vector,
+    Angle: f32,
+    TilePositions: vector[],
+    Altitude: f32,
+    Distance: f32,
+    Speed: f32,
+    LockLead: f32,
+    BombCount: f32,
+    BombWindow: f32,
+    FallTime: f32,
+    PlayerSpread: f32,
+    TileSpread: f32
+}
+`,
+  2: `
+struct Aura { AuraId: string, AuraName: string, FirstOwnerUserId: f64, ObtainedDate: f64, AmountOfTrades: u32 }
+struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
+struct CrateStock { RareCrate: CrateSlots, LegendaryCrate: CrateSlots, MythicalCrate: CrateSlots }
+struct CrateState { Stock: CrateStock, RefreshAt: f64 }
+`,
+  3: `
+struct ClanPacket { ClanName: string, PlayerList: Instance(Player)?[] }
+map ClanListMap = { [string]: Instance(Player)?[] }
+`,
+  4: `\n`,
+  5: `\n`,
+};
+
+// c2s / s2c: null => no Data line (empty payload), undefined => direction absent.
+const GROUPS = {
+  1: {
+    events: {
+      TerritoryCells: { c2s: null, s2c: "(f64, buffer?, CellMode?)" },
+      PaintTerritory: { c2s: "boolean" },
+      RevengeStrikeFX: { s2c: "RevengeData" },
+      RollAura: { s2c: "string[]" },
+      RegisterKill: { s2c: null },
+      PowerGain: { s2c: "f64" },
+    },
+    functions: {},
+    channels: {},
+  },
+  2: {
+    events: {
+      UpdateBalance: { s2c: "(f64, f64?)" },
+      UpdateInventory: { s2c: "(Aura[], string)" },
+      EquipAura: { c2s: "string" },
+      UpdateUI: { s2c: "(f64, f64, f64, f64)" },
+    },
+    functions: {
+      GetBalance: { data: null, ret: "f64" },
+      GetInventory: { data: null, ret: "(Aura[]?, string?)" },
+    },
+    // Replaces the UpdateCrates broadcast AND the GetCrateInfo round-trip:
+    // late joiners read the snapshot locally instead of invoking the server.
+    channels: {
+      Crates: { scope: "Global", tickRate: 5, delta: true, data: "CrateState" },
+    },
+  },
+  3: {
+    events: {
+      ClanDataPacket: { s2c: "ClanPacket" },
+      ClanAction: { c2s: "(string, Instance(Player)?)" },
+      CreateClan: { c2s: "string", s2c: "string" },
+      RequestClanJoin: { c2s: "string" },
+      UpdateClanUI: { s2c: "string" },
+      GetConfirmation: { c2s: "Instance(Player)", s2c: "Instance(Player)" },
+    },
+    functions: {
+      RequestClanData: { data: "string", ret: "ClanPacket" },
+      GetClanList: { data: null, ret: "ClanListMap" },
+    },
+    channels: {},
+  },
+  4: {
+    events: {
+      EquipClass: { c2s: "string", s2c: "string?" },
+      DeathOptions: { s2c: "Instance(Player)?" },
+      Jail: { c2s: null },
+      SwapRemote: { c2s: "Instance(Player)" },
+      TickSync: { c2s: null, s2c: "f64", unreliable: true },
+    },
+    functions: {},
+    channels: {},
+  },
+  5: {
+    events: {
+      ServerMessage: { s2c: "string" },
+      GlobalMessage: { s2c: "string" },
+      Spectate: { s2c: "(Instance(Player)?, string?)" },
+      Track: { s2c: "Instance(Player)?[]" },
+      Untrack: { s2c: null },
+    },
+    functions: {},
+    channels: {},
+  },
+};
+
+function emitEvent(name, dir, from, type, data) {
+  let s = `event ${name}${dir} {\n    From: ${from},\n    Type: ${type},\n    Call: ManyAsync`;
+  if (data != null) s += `,\n    Data: ${data}`;
+  s += `\n}\n\n`;
+  return s;
+}
+
+for (const [idx, spec] of Object.entries(GROUPS)) {
+  let out = HEADER("ABRNet" + idx) + TYPES[idx] + "\n";
+
+  for (const [name, e] of Object.entries(spec.events)) {
+    const type = e.unreliable ? "Unreliable" : "Reliable";
+    if ("c2s" in e) out += emitEvent(name, "C2S", "Client", type, e.c2s);
+    if ("s2c" in e) out += emitEvent(name, "S2C", "Server", type, e.s2c);
+  }
+
+  for (const [name, f] of Object.entries(spec.functions)) {
+    out += `function ${name}Fn {\n    Yield: Coroutine`;
+    if (f.data != null) out += `,\n    Data: ${f.data}`;
+    out += `,\n    Return: ${f.ret}\n}\n\n`;
+  }
+
+  for (const [name, c] of Object.entries(spec.channels)) {
+    out += `channel ${name} {\n    Scope: ${c.scope},\n    TickRate: ${c.tickRate},\n    Delta: ${c.delta},\n    Data: ${c.data}\n}\n\n`;
+  }
+
+  const dir = path.join(__dirname, "split", "g" + idx);
+  fs.mkdirSync(path.join(dir, "generated"), { recursive: true });
+  fs.writeFileSync(path.join(dir, "schema.blink"), out);
+  console.log("wrote", path.relative(__dirname, path.join(dir, "schema.blink")));
+}

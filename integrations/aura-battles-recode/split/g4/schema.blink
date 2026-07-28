@@ -1,0 +1,57 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option ProtocolVersion = 2
+option WriteValidations = false
+option EnableMicroProfiler = false
+option RemoteScope = "ABRNet4"
+
+
+event EquipClassC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string
+}
+
+event EquipClassS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string?
+}
+
+event DeathOptionsS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: Instance(Player)?
+}
+
+event JailC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync
+}
+
+event SwapRemoteC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: Instance(Player)
+}
+
+event TickSyncC2S {
+    From: Client,
+    Type: Unreliable,
+    Call: ManyAsync
+}
+
+event TickSyncS2C {
+    From: Server,
+    Type: Unreliable,
+    Call: ManyAsync,
+    Data: f64
+}
+
