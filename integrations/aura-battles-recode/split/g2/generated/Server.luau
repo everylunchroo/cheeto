@@ -3841,8 +3841,10 @@ local SerdesEvent = "?"
 local SerdesThread: thread?
 Events.Reliable[2] = {}
 Queue.Reliable[2] = table.create(256)
+Events.Reliable[4] = {}
 Queue.Reliable[4] = table.create(256)
 Queue.Reliable[5] = table.create(256)
+Queue.Reliable[6] = table.create(256)
 local CHANNEL_Crates_STATE: {[any]: any} = {}
 local CHANNEL_Crates_DIRTY: {[Player]: {[string]: any}} = {}
 local CHANNEL_Crates_KEYFRAMES: {[Player]: boolean} = {}
@@ -4101,13 +4103,17 @@ function SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1: number, Value2: number, 
 	EndMessage(Frame)
 end
 
+function SerdesFunctions.ReadEVENT_CratesReadyC2S(): (nil)
+	return nil
+end
+
 function SerdesFunctions.ReadFUNCTION_DATA_GetBalanceFn(): (nil)
 	return nil
 end
 
 function SerdesFunctions.WriteFUNCTION_RETURN_GetBalanceFn(Value: number, InvocationIdentifier: number): ()
-	-- FUNCTION_RETURN_GetBalanceFn (4)
-	local Frame = BeginMessage(4)
+	-- FUNCTION_RETURN_GetBalanceFn (5)
+	local Frame = BeginMessage(5)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
@@ -4123,8 +4129,8 @@ function SerdesFunctions.ReadFUNCTION_DATA_GetInventoryFn(): (nil)
 end
 
 function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, Value2: string?, InvocationIdentifier: number): ()
-	-- FUNCTION_RETURN_GetInventoryFn (5)
-	local Frame = BeginMessage(5)
+	-- FUNCTION_RETURN_GetInventoryFn (6)
+	local Frame = BeginMessage(6)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
@@ -4173,7 +4179,7 @@ function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value1: { { AuraId:
 end
 
 function SerdesFunctions.WriteCHANNEL_Crates(Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	local Frame = BeginMessage(6)
+	local Frame = BeginMessage(7)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, 0)
 	-- Value: Crates
@@ -4218,7 +4224,7 @@ function SerdesFunctions.WriteCHANNEL_Crates(Value: { Stock: { RareCrate: { Slot
 end
 
 function SerdesFunctions.WriteCHANNEL_Crates_DELTA(Patch: {[string]: any}): ()
-	local Frame = BeginMessage(6)
+	local Frame = BeginMessage(7)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, 1)
 	local CHANNEL_BITS = 0
@@ -4408,6 +4414,9 @@ if not RunService:IsRunning() then
 		FireList = NOOP,
 		FireExcept = NOOP,
 		FireGroup = NOOP
+	},
+	CratesReadyC2S = {
+		On = NOOP
 	},
 	GetBalanceFn = {
 		On = NOOP
@@ -4632,7 +4641,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 		end
 		if Index == 2 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "EquipAuraC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "EquipAuraC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "EquipAuraC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "EquipAuraC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_EquipAuraC2S)
@@ -4667,7 +4676,42 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 4 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "GetBalanceFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "CratesReadyC2S", 2, 4) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "CratesReadyC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "CratesReadyC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_CratesReadyC2S)
+			if Success ~= true then
+				DropPacket(Player, "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "CratesReadyC2S", Source = Player, Channel = "Reliable", Error = Value })
+				if RecievePredictionId ~= nil then
+					Load(PlayersMap[Player])
+					WritePredictionAckPayload("CratesReadyC2S", false, "MalformedPacket")
+					PlayersMap[Player] = Save()
+				end
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("CratesReadyC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("CratesReadyC2S", "Reliable", RecieveCursor - EventStart, Player, table.pack(Value))
+			if RecievePredictionId ~= nil then
+				Load(PlayersMap[Player])
+				WritePredictionAckPayload("CratesReadyC2S", true, nil)
+				PlayersMap[Player] = Save()
+			end
+			if #Events.Reliable[4] > 0 then
+				for _, Listener in Events.Reliable[4] do
+					task.spawn(Listener, Player, Value)
+				end
+			else
+				if #Queue.Reliable[4] >= 256 then
+					DropPacket(Player, "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[4], {Player, Value} :: {any})
+				end
+			end
+		elseif Index == 5 then
+			local EventStart = RecieveCursor
+			if not CheckRateLimit(Player, "GetBalanceFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetBalanceFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "GetBalanceFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))
@@ -4689,19 +4733,19 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("GetBalanceFn", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if Events.Reliable[4] ~= nil then
-				task.spawn(Events.Reliable[4], Player, Value, InvocationIdentifier)
+			if Events.Reliable[5] ~= nil then
+				task.spawn(Events.Reliable[5], Player, Value, InvocationIdentifier)
 			else
-				if #Queue.Reliable[4] >= 256 then
+				if #Queue.Reliable[5] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[4], {Player, Value, InvocationIdentifier} :: {any})
+					table.insert(Queue.Reliable[5], {Player, Value, InvocationIdentifier} :: {any})
 				end
 			end
-		elseif Index == 5 then
+		elseif Index == 6 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "GetInventoryFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "GetInventoryFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetInventoryFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "GetInventoryFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))
@@ -4723,14 +4767,14 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("GetInventoryFn", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if Events.Reliable[5] ~= nil then
-				task.spawn(Events.Reliable[5], Player, Value, InvocationIdentifier)
+			if Events.Reliable[6] ~= nil then
+				task.spawn(Events.Reliable[6], Player, Value, InvocationIdentifier)
 			else
-				if #Queue.Reliable[5] >= 256 then
+				if #Queue.Reliable[6] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[5], {Player, Value, InvocationIdentifier} :: {any})
+					table.insert(Queue.Reliable[6], {Player, Value, InvocationIdentifier} :: {any})
 				end
 			end
 		end
@@ -5079,9 +5123,26 @@ local Returns = table.freeze({
 			end
 		end,
 	},
+	CratesReadyC2S = {
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("CratesReadyC2S", Listener)
+			table.insert(Events.Reliable[4], Listener)
+			for Index, Arguments in Queue.Reliable[4] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[4] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[4], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[4], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
 	GetBalanceFn = {
 		On = function(Listener: (Player, nil) -> (number)): ()
-			Events.Reliable[4] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+			Events.Reliable[5] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
 				local ReturnValue: number;
 				local Success, Error = pcall(function ()
 					ReturnValue = Listener(Player, Value)
@@ -5089,7 +5150,7 @@ local Returns = table.freeze({
 				if not IsPlayerActive(Player) then return end
 				Load(PlayersMap[Player])
 				if Success ~= true then
-					local Frame = BeginMessage(4)
+					local Frame = BeginMessage(5)
 					local InvocationOffset = Allocate(1)
 					buffer.writeu8(SendBuffer, InvocationOffset, InvocationIdentifier)
 					local SuccessOffset = Allocate(1)
@@ -5102,17 +5163,17 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 			task.spawn(function (): ()
-				local EventQueue = Queue.Reliable[4] or {}
-				Queue.Reliable[4] = nil
+				local EventQueue = Queue.Reliable[5] or {}
+				Queue.Reliable[5] = nil
 				for Index, Arguments in EventQueue do
-					Events.Reliable[4](table.unpack(Arguments))
+					Events.Reliable[5](table.unpack(Arguments))
 				end
 			end)
 		end
 	},
 	GetInventoryFn = {
 		On = function(Listener: (Player, nil) -> ({ { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, string?)): ()
-			Events.Reliable[5] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+			Events.Reliable[6] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
 				local ReturnValue1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, ReturnValue2: string?;
 				local Success, Error = pcall(function ()
 					ReturnValue1, ReturnValue2 = Listener(Player, Value)
@@ -5120,7 +5181,7 @@ local Returns = table.freeze({
 				if not IsPlayerActive(Player) then return end
 				Load(PlayersMap[Player])
 				if Success ~= true then
-					local Frame = BeginMessage(5)
+					local Frame = BeginMessage(6)
 					local InvocationOffset = Allocate(1)
 					buffer.writeu8(SendBuffer, InvocationOffset, InvocationIdentifier)
 					local SuccessOffset = Allocate(1)
@@ -5133,10 +5194,10 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 			task.spawn(function (): ()
-				local EventQueue = Queue.Reliable[5] or {}
-				Queue.Reliable[5] = nil
+				local EventQueue = Queue.Reliable[6] or {}
+				Queue.Reliable[6] = nil
 				for Index, Arguments in EventQueue do
-					Events.Reliable[5](table.unpack(Arguments))
+					Events.Reliable[6](table.unpack(Arguments))
 				end
 			end)
 		end

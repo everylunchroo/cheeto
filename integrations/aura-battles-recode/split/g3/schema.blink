@@ -21,6 +21,8 @@ event ClanActionC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: (string, Instance(Player)?)
 }
 
@@ -28,6 +30,8 @@ event CreateClanC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
     Data: string
 }
 
@@ -42,6 +46,8 @@ event RequestClanJoinC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
     Data: string
 }
 
@@ -56,6 +62,8 @@ event GetConfirmationC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: Instance(Player)
 }
 
@@ -68,12 +76,16 @@ event GetConfirmationS2C {
 
 function RequestClanDataFn {
     Yield: Coroutine,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: string,
     Return: ClanPacket
 }
 
 function GetClanListFn {
     Yield: Coroutine,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Return: ClanListMap
 }
 

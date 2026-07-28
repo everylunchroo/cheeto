@@ -12,6 +12,8 @@ event EquipClassC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: string
 }
 
@@ -32,20 +34,26 @@ event DeathOptionsS2C {
 event JailC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync
+    Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4
 }
 
 event SwapRemoteC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: Instance(Player)
 }
 
 event TickSyncC2S {
     From: Client,
     Type: Unreliable,
-    Call: ManyAsync
+    Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10
 }
 
 event TickSyncS2C {

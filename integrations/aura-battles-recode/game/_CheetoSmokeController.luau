@@ -29,16 +29,26 @@ function SmokeController:Start()
 
 		--> every route bound under its schema name
 		local Bound = 0
-		for _ in Connection.Routes do Bound += 1 end
+		for _ in Connection.Routes do
+			Bound += 1
+		end
 		Report("routes bound on the connection", Bound == 30, `{Bound}/30`)
 
 		--> receive through the INJECTED connection, not the raw proxy
 		local GotViaConnection = nil
-		Connection:On("PowerGain", function(Amount) GotViaConnection = Amount end)
+		Connection:On("PowerGain", function(Amount)
+			GotViaConnection = Amount
+		end)
 
 		--> state read through the connection
-		local Ok, State = pcall(function() return Connection:GetState("Crates") end)
-		Report("connection:GetState(Crates)", Ok, if Ok and State then `RefreshAt={State.RefreshAt} rare1={State.Stock.RareCrate.Slot1}` else tostring(State))
+		local Ok, State = pcall(function()
+			return Connection:GetState("Crates")
+		end)
+		Report(
+			"connection:GetState(Crates)",
+			Ok,
+			if Ok and State then `RefreshAt={State.RefreshAt} rare1={State.Stock.RareCrate.Slot1}` else tostring(State)
+		)
 
 		--> client is read-only on a channel; writing must error, not no-op
 		Report("client SetState refused", not pcall(function()
@@ -50,29 +60,69 @@ function SmokeController:Start()
 		print(`{TAG} ==== client->server begin ====`)
 
 		--> function shape, incl. multi-return, through the connection
-		local Ok1, Bal = pcall(function() return Connection:Send("GetBalance") end)
+		local Ok1, Bal = pcall(function()
+			return Connection:Send("GetBalance")
+		end)
 		Report("connection:Send(GetBalance)", Ok1, Bal)
 
-		local Ok2, Inv, Equipped = pcall(function() return Connection:Send("GetInventory") end)
-		Report("connection:Send(GetInventory)", Ok2, if Ok2 then `count={if Inv then #Inv else "nil"} equipped={tostring(Equipped)}` else Inv)
+		local Ok2, Inv, Equipped = pcall(function()
+			return Connection:Send("GetInventory")
+		end)
+		Report(
+			"connection:Send(GetInventory)",
+			Ok2,
+			if Ok2 then `count={if Inv then #Inv else "nil"} equipped={tostring(Equipped)}` else Inv
+		)
 
 		--> unreliable round trip through the proxy's signal shim
 		local Got, T0 = nil, os.clock()
 		local TickSync = Network:GetRemote("TickSync")
-		TickSync.OnClientEvent:Once(function(UTC) Got = UTC end)
+		TickSync.OnClientEvent:Once(function(UTC)
+			Got = UTC
+		end)
 		TickSync:FireServer()
 		local Deadline = os.clock() + 5
-		repeat task.wait() until Got ~= nil or os.clock() > Deadline
-		Report("TickSync round trip", Got ~= nil, if Got then `serverUTC={string.format("%.1f", Got)} rtt={string.format("%.3fs", os.clock() - T0)}` else "TIMEOUT")
+		repeat
+			task.wait()
+		until Got ~= nil or os.clock() > Deadline
+		Report(
+			"TickSync round trip",
+			Got ~= nil,
+			if Got
+				then `serverUTC={string.format("%.1f", Got)} rtt={string.format("%.3fs", os.clock() - T0)}`
+				else "TIMEOUT"
+		)
 
 		--> empty payload + typed C2S, sent through the connection
-		Report("connection:Send(Jail) empty payload", pcall(function() Connection:Send("Jail") end), "sent")
-		Report("connection:Send(PaintTerritory,false)", pcall(function() Connection:Send("PaintTerritory", false) end), "sent")
-		Report("connection:Send(EquipAura)", pcall(function() Connection:Send("EquipAura", "None") end), "sent")
+		Report(
+			"connection:Send(Jail) empty payload",
+			pcall(function()
+				Connection:Send("Jail")
+			end),
+			"sent"
+		)
+		Report(
+			"connection:Send(PaintTerritory,false)",
+			pcall(function()
+				Connection:Send("PaintTerritory", false)
+			end),
+			"sent"
+		)
+		Report(
+			"connection:Send(EquipAura)",
+			pcall(function()
+				Connection:Send("EquipAura", "None")
+			end),
+			"sent"
+		)
 
 		--> an unknown route must be refused rather than silently downgraded
-		Report("unknown route refused", not pcall(function() return Network:GetRemote("NotARealRemote") end), "errored as expected")
-		Report("retired GetUnreliableEvent refused", not pcall(function() return Network:GetUnreliableEvent("Sync") end), "errored as expected")
+		Report("unknown route refused", not pcall(function()
+			return Network:GetRemote("NotARealRemote")
+		end), "errored as expected")
+		Report("retired GetUnreliableEvent refused", not pcall(function()
+			return Network:GetUnreliableEvent("Sync")
+		end), "errored as expected")
 
 		task.wait(1)
 		Report("recv via injected connection", GotViaConnection ~= nil, `PowerGain={tostring(GotViaConnection)}`)
@@ -80,7 +130,9 @@ function SmokeController:Start()
 		--> Disconnect must release subscriptions and refuse later sends
 		local Scratch = Network:CreateConnection({ Only = { "PowerGain" } })
 		Scratch:Disconnect()
-		Report("disconnected connection refuses sends", not pcall(function() Scratch:Send("PowerGain", 1) end), "errored as expected")
+		Report("disconnected connection refuses sends", not pcall(function()
+			Scratch:Send("PowerGain", 1)
+		end), "errored as expected")
 
 		print(`{TAG} ==== end ====`)
 	end)

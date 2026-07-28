@@ -24,8 +24,14 @@ function SecuritySmoke:Start()
 
 		--> handshake must complete over the Cheeto transport
 		local Deadline = os.clock() + 20
-		repeat task.wait(0.25) until SecureChannel.established() or os.clock() > Deadline
-		Report("secure channel handshake", SecureChannel.established(), `took {string.format("%.1fs", os.clock() - (Deadline - 20))}`)
+		repeat
+			task.wait(0.25)
+		until SecureChannel.established() or os.clock() > Deadline
+		Report(
+			"secure channel handshake",
+			SecureChannel.established(),
+			`took {string.format("%.1fs", os.clock() - (Deadline - 20))}`
+		)
 		if not SecureChannel.established() then
 			return
 		end
@@ -46,7 +52,9 @@ function SecuritySmoke:Start()
 		repeat
 			task.wait(0.25)
 			Waited += 0.25
-			if Humanoid.WalkSpeed <= Cap + 0.01 then Corrected = true end
+			if Humanoid.WalkSpeed <= Cap + 0.01 then
+				Corrected = true
+			end
 		until Corrected or Waited > 8
 		Report("walkspeed self-corrected", Corrected, `250 -> {Humanoid.WalkSpeed} (cap {Cap}) in {Waited}s`)
 		Report("not kicked for one walkspeed spike", Player.Parent ~= nil, "still connected")
@@ -64,7 +72,11 @@ function SecuritySmoke:Start()
 		Gui.Parent = Player:WaitForChild("PlayerGui")
 
 		task.wait(12)
-		Report("IY fingerprint kicked the client", Player.Parent == nil, if Player.Parent == nil then "kicked" else "STILL CONNECTED (detector missed it)")
+		Report(
+			"IY fingerprint kicked the client",
+			Player.Parent == nil,
+			if Player.Parent == nil then "kicked" else "STILL CONNECTED (detector missed it)"
+		)
 	end)
 end
 

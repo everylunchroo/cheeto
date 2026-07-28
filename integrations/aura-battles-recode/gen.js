@@ -77,6 +77,10 @@ const GROUPS = {
       UpdateInventory: { s2c: "(Aura[], string)" },
       EquipAura: { c2s: "string" },
       UpdateUI: { s2c: "(f64, f64, f64, f64)" },
+      //> "I am listening, send me the snapshot" -- mirrors the TerritoryCells
+      //> ready-ping. Without it a client that misses the join republish would
+      //> wait on the Crates channel forever, since a channel is push-only.
+      CratesReady: { c2s: null },
     },
     functions: {
       GetBalance: { data: null, ret: "f64" },
@@ -141,8 +145,46 @@ const GROUPS = {
   },
 };
 
+// Client-to-server events get a rate limit. Server-to-client ones do not need
+// one -- the server is the trusted sender. Limits are generous enough that real
+// play never touches them; they exist so a spammed endpoint cannot be used to
+// burn server CPU or reset anti-cheat sessions.
+const C2S_RATE = { perSecond: 20, burst: 40 };
+const RATE_OVERRIDES = {
+  //> UI-driven or one-shot: a human cannot legitimately exceed these.
+  Jail: { perSecond: 2, burst: 4 },
+  EquipAura: { perSecond: 5, burst: 10 },
+  EquipClass: { perSecond: 5, burst: 10 },
+  CreateClan: { perSecond: 2, burst: 4 },
+  ClanAction: { perSecond: 5, burst: 10 },
+  RequestClanJoin: { perSecond: 2, burst: 4 },
+  GetConfirmation: { perSecond: 5, burst: 10 },
+  RequestClanData: { perSecond: 5, burst: 10 },
+  GetBalance: { perSecond: 5, burst: 10 },
+  GetInventory: { perSecond: 5, burst: 10 },
+  GetClanList: { perSecond: 5, burst: 10 },
+  CratesReady: { perSecond: 2, burst: 4 },
+  //> Held-input and per-frame paths need real headroom.
+  PaintTerritory: { perSecond: 30, burst: 60 },
+  TerritoryCells: { perSecond: 5, burst: 10 },
+  TickSync: { perSecond: 5, burst: 10 },
+  SwapRemote: { perSecond: 5, burst: 10 },
+  //> Handshake must not be spammable: each one mints a new session.
+  SecHello: { perSecond: 2, burst: 4 },
+  //> Heartbeat is every 3s; detections are rare.
+  SecReport: { perSecond: 5, burst: 10 },
+};
+
+function rateFor(name) {
+  return RATE_OVERRIDES[name] || C2S_RATE;
+}
+
 function emitEvent(name, dir, from, type, data) {
   let s = `event ${name}${dir} {\n    From: ${from},\n    Type: ${type},\n    Call: ManyAsync`;
+  if (from === "Client") {
+    const r = rateFor(name);
+    s += `,\n    RateLimitPerSecond: ${r.perSecond},\n    RateLimitBurst: ${r.burst}`;
+  }
   if (data != null) s += `,\n    Data: ${data}`;
   s += `\n}\n\n`;
   return s;
@@ -158,7 +200,9 @@ for (const [idx, spec] of Object.entries(GROUPS)) {
   }
 
   for (const [name, f] of Object.entries(spec.functions)) {
+    const r = rateFor(name);
     out += `function ${name}Fn {\n    Yield: Coroutine`;
+    out += `,\n    RateLimitPerSecond: ${r.perSecond},\n    RateLimitBurst: ${r.burst}`;
     if (f.data != null) out += `,\n    Data: ${f.data}`;
     out += `,\n    Return: ${f.ret}\n}\n\n`;
   }

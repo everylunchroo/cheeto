@@ -35,6 +35,7 @@ local EVENTS = {
 	UpdateInventory = { Group = 2, S2C = true },
 	EquipAura = { Group = 2, C2S = true },
 	UpdateUI = { Group = 2, S2C = true },
+	CratesReady = { Group = 2, C2S = true },
 
 	ClanDataPacket = { Group = 3, S2C = true },
 	ClanAction = { Group = 3, C2S = true },
@@ -174,11 +175,23 @@ local function Network_GetRemote(_, Name: string)
 	local Proxy = {}
 
 	if IS_SERVER then
-		Proxy.FireClient = if S2C then function(_, Player: Player, ...) return S2C.Fire(Player, ...) end else Missing(Name, "server-to-client")
-		Proxy.FireAllClients = if S2C then function(_, ...) return S2C.FireAll(...) end else Missing(Name, "server-to-client")
+		Proxy.FireClient = if S2C
+			then function(_, Player: Player, ...)
+				return S2C.Fire(Player, ...)
+			end
+			else Missing(Name, "server-to-client")
+		Proxy.FireAllClients = if S2C
+			then function(_, ...)
+				return S2C.FireAll(...)
+			end
+			else Missing(Name, "server-to-client")
 		Proxy.OnServerEvent = MakeSignal(if C2S then C2S.On else nil)
 	else
-		Proxy.FireServer = if C2S then function(_, ...) return C2S.Fire(...) end else Missing(Name, "client-to-server")
+		Proxy.FireServer = if C2S
+			then function(_, ...)
+				return C2S.Fire(...)
+			end
+			else Missing(Name, "client-to-server")
 		Proxy.OnClientEvent = MakeSignal(if S2C then S2C.On else nil)
 	end
 

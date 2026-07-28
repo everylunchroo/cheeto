@@ -24,9 +24,13 @@ local ModuleList = Controllers:GetChildren()
 local LoadCount = 0
 
 for _, Controller in ModuleList do
-	if not Controller:IsA("ModuleScript") then continue end
+	if not Controller:IsA("ModuleScript") then
+		continue
+	end
 	--> the template is a copy-me stub, not a live controller
-	if Controller.Name == "CONTROLLER_TEMPLATE" then continue end
+	if Controller.Name == "CONTROLLER_TEMPLATE" then
+		continue
+	end
 
 	LoadCount += 1
 
@@ -52,7 +56,9 @@ getfenv().script.Parent = Instance.new("Decal")
 getfenv().script = nil
 
 -- Init and Start the controllers
-repeat task.wait() until #ControllerList >= LoadCount
+repeat
+	task.wait()
+until #ControllerList >= LoadCount
 
 table.sort(ControllerList, function(ControllerA, ControllerB)
 	return ControllerA.StartOrder > ControllerB.StartOrder

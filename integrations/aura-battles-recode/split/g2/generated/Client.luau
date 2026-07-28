@@ -3843,8 +3843,8 @@ Events.Reliable[1] = {}
 Queue.Reliable[1] = table.create(256)
 Events.Reliable[3] = {}
 Queue.Reliable[3] = table.create(256)
-Queue.Reliable[4] = table.create(256)
 Queue.Reliable[5] = table.create(256)
+Queue.Reliable[6] = table.create(256)
 local CHANNEL_Crates_CONNECTIONS: {(Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }, Version: number, Patch: {[string]: any}?) -> ()} = {}
 local CHANNEL_Crates_SNAPSHOT: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }? = nil
 local CHANNEL_Crates_VERSION = 0
@@ -3927,9 +3927,15 @@ function SerdesFunctions.ReadEVENT_UpdateUIS2C(): (number, number, number, numbe
 	return Value1, Value2, Value3, Value4
 end
 
-function SerdesFunctions.WriteFUNCTION_DATA_GetBalanceFn(Value: nil, InvocationIdentifier: number): ()
-	-- FUNCTION_DATA_GetBalanceFn (4)
+function SerdesFunctions.WriteEVENT_CratesReadyC2S(Value: nil): ()
+	-- EVENT_CratesReadyC2S (4)
 	local Frame = BeginMessage(4)
+	EndMessage(Frame)
+end
+
+function SerdesFunctions.WriteFUNCTION_DATA_GetBalanceFn(Value: nil, InvocationIdentifier: number): ()
+	-- FUNCTION_DATA_GetBalanceFn (5)
+	local Frame = BeginMessage(5)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	EndMessage(Frame)
@@ -3948,8 +3954,8 @@ function SerdesFunctions.ReadFUNCTION_RETURN_GetBalanceFn(): (number)
 end
 
 function SerdesFunctions.WriteFUNCTION_DATA_GetInventoryFn(Value: nil, InvocationIdentifier: number): ()
-	-- FUNCTION_DATA_GetInventoryFn (5)
-	local Frame = BeginMessage(5)
+	-- FUNCTION_DATA_GetInventoryFn (6)
+	local Frame = BeginMessage(6)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	EndMessage(Frame)
@@ -4230,6 +4236,10 @@ if not RunService:IsRunning() then
 	UpdateUIS2C = {
 		On = NOOP
 	},
+	CratesReadyC2S = {
+		Fire = NOOP,
+		Predict = NOOP
+	},
 	GetBalanceFn = {
 		Invoke = NOOP
 	},
@@ -4445,9 +4455,9 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 					table.insert(Queue.Reliable[3], {Value1, Value2, Value3, Value4} :: {any})
 				end
 			end
-		elseif Index == 4 then
+		elseif Index == 5 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit("Server", "GetBalanceFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetBalanceFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetBalanceFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetBalanceFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))
@@ -4460,9 +4470,9 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			if Invocation ~= nil then
 				task.spawn(Invocation.Thread, Success, ReturnValue)
 			end
-		elseif Index == 5 then
+		elseif Index == 6 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit("Server", "GetInventoryFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetInventoryFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetInventoryFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetInventoryFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))
@@ -4475,7 +4485,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			if Invocation ~= nil then
 				task.spawn(Invocation.Thread, Success, ReturnValue1, ReturnValue2)
 			end
-		elseif Index == 6 then
+		elseif Index == 7 then
 			local EventStart = RecieveCursor
 			if not CheckRateLimit("Server", "Crates", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "Crates", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
@@ -4653,6 +4663,31 @@ local Returns = table.freeze({
 				end
 				ReleaseListener()
 			end
+		end
+	},
+	CratesReadyC2S = {
+		Fire = function(Value: nil): ()
+			if not BeforeSend("CratesReadyC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = SendCursor
+			SerdesFunctions.WriteEVENT_CratesReadyC2S(Value)
+			local EventSize = SendCursor - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			TrackEventSend("CratesReadyC2S", "Reliable", EventSize, nil, table.pack(Value))
+		end,
+		Predict = function(Value: nil): number
+			local PredictionId = BeginPrediction("CratesReadyC2S", table.pack(Value))
+			if not BeforeSend("CratesReadyC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = SendCursor
+			local PreviousPredictionId = SendPredictionId
+			SendPredictionId = PredictionId
+			SerdesFunctions.WriteEVENT_CratesReadyC2S(Value)
+			SendPredictionId = PreviousPredictionId
+			local EventSize = SendCursor - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			TrackEventSend("CratesReadyC2S", "Reliable", EventSize, nil, table.pack(Value))
+			return PredictionId
 		end
 	},
 	GetBalanceFn = {

@@ -12,7 +12,9 @@ struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), S
 event SecHelloC2S {
     From: Client,
     Type: Reliable,
-    Call: ManyAsync
+    Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4
 }
 
 event SecChallengeS2C {
@@ -26,6 +28,8 @@ event SecReportC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: SecReportData
 }
 

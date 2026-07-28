@@ -4347,7 +4347,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 		end
 		if Index == 1 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "ClanActionC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "ClanActionC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "ClanActionC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "ClanActionC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value1, Value2 = pcall(SerdesFunctions.ReadEVENT_ClanActionC2S)
@@ -4382,7 +4382,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 2 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "CreateClanC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "CreateClanC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "CreateClanC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "CreateClanC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_CreateClanC2S)
@@ -4417,7 +4417,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 4 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "RequestClanJoinC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "RequestClanJoinC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanJoinC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "RequestClanJoinC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_RequestClanJoinC2S)
@@ -4452,7 +4452,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 6 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "GetConfirmationC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "GetConfirmationC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetConfirmationC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "GetConfirmationC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_GetConfirmationC2S)
@@ -4487,7 +4487,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 8 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "RequestClanDataFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "RequestClanDataFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanDataFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "RequestClanDataFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))
@@ -4521,7 +4521,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 9 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "GetClanListFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "GetClanListFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetClanListFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "GetClanListFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))

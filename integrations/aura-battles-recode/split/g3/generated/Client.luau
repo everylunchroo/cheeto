@@ -4405,7 +4405,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 		elseif Index == 8 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit("Server", "RequestClanDataFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "RequestClanDataFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanDataFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "RequestClanDataFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))
@@ -4420,7 +4420,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 		elseif Index == 9 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit("Server", "GetClanListFn", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetClanListFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetClanListFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetClanListFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(RecieveBuffer, Read(1))

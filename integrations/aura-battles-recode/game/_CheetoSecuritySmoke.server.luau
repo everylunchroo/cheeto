@@ -41,9 +41,13 @@ if Root then
 	end)
 end
 
-Report("applyGrace accepts a bad argument safely", pcall(function()
-	shared.applyGrace(nil, 1)
-end), "no error")
+Report(
+	"applyGrace accepts a bad argument safely",
+	pcall(function()
+		shared.applyGrace(nil, 1)
+	end),
+	"no error"
+)
 
 print(`{TAG} ==== end ==== (watch for a kick: none should happen)`)
 
@@ -51,4 +55,8 @@ print(`{TAG} ==== end ==== (watch for a kick: none should happen)`)
 --> kicked within the report window. Report survival after that window.
 task.wait(20)
 local Survived = Player.Parent ~= nil
-Report("player survived 20s after a server teleport", Survived, if Survived then "not kicked" else "KICKED -- false positive")
+Report(
+	"player survived 20s after a server teleport",
+	Survived,
+	if Survived then "not kicked" else "KICKED -- false positive"
+)

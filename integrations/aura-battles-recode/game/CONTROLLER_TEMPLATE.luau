@@ -22,8 +22,6 @@ function ControllerTemplate:Init(NetworkConnection)
 	getfenv().script = nil
 end
 
-function ControllerTemplate:Start()
-
-end
+function ControllerTemplate:Start() end
 
 return ControllerTemplate

@@ -30,6 +30,8 @@ event EquipAuraC2S {
     From: Client,
     Type: Reliable,
     Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Data: string
 }
 
@@ -40,13 +42,25 @@ event UpdateUIS2C {
     Data: (f64, f64, f64, f64)
 }
 
+event CratesReadyC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4
+}
+
 function GetBalanceFn {
     Yield: Coroutine,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Return: f64
 }
 
 function GetInventoryFn {
     Yield: Coroutine,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
     Return: (Aura[]?, string?)
 }
 

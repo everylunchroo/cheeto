@@ -4336,7 +4336,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 		end
 		if Index == 0 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "TerritoryCellsC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "TerritoryCellsC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "TerritoryCellsC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "TerritoryCellsC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_TerritoryCellsC2S)
@@ -4371,7 +4371,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 2 then
 			local EventStart = RecieveCursor
-			if not CheckRateLimit(Player, "PaintTerritoryC2S", 0, 0) then RecoverMessage() continue end
+			if not CheckRateLimit(Player, "PaintTerritoryC2S", 30, 60) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "PaintTerritoryC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "PaintTerritoryC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_PaintTerritoryC2S)
