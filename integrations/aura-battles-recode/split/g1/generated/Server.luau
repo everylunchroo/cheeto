@@ -4390,6 +4390,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
+	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
@@ -4543,6 +4544,7 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
+	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
