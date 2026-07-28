@@ -98,6 +98,16 @@ local RecieveBitByte = 0
 local RecieveBitCount = 0
 local RecieveMessageStart = 0
 local RecieveFrameEnd = 0
+
+--> The generated serdes reads its buffers through this table rather than closing
+--> over the locals above, so the runtime can live in a separate ModuleScript
+--> without handing out references that go stale. The runtime keeps using the
+--> locals on its own hot path and only mirrors here when a buffer is actually
+--> swapped -- growth and packet boundaries, not per field.
+local State = {
+    SendBuffer = SendBuffer,
+    RecieveBuffer = RecieveBuffer,
+}
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
 
@@ -2175,6 +2185,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
     end
     SendSize = buffer.len(SendBuffer)
 
@@ -2183,6 +2194,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, math.min(SendCursor, buffer.len(SendBuffer)))
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
         SendSize = buffer.len(SendBuffer)
     end
 
@@ -3260,6 +3272,7 @@ local function Load(Save: BufferSave?)
         SendCursor = Save.Cursor
         SendOffset = Save.Cursor
         SendBuffer = Save.Buffer
+        State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
@@ -3272,6 +3285,7 @@ local function Load(Save: BufferSave?)
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     SendInstances = {}
     SendBitByte = 0
     SendBitCount = 0
@@ -4036,14 +4050,14 @@ function SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1: number, Value2: num
 	-- Value: UpdateBalanceS2C
 	-- Value1: UpdateBalanceS2C
 	local OFFSET_0 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_0, Value1)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value1)
 	-- Value2: UpdateBalanceS2C
 	WriteBit(Value2 ~= nil and Value2 ~= Tombstone)
 	if Value2 ~= nil then
 		if Value2 ~= Tombstone then
 			-- Value2: UpdateBalanceS2C
 			local OFFSET_0 = Allocate(8)
-			buffer.writef64(SendBuffer, OFFSET_0, Value2)
+			buffer.writef64(State.SendBuffer, OFFSET_0, Value2)
 		end
 	end
 	EndMessage(Frame)
@@ -4065,16 +4079,16 @@ function SerdesFunctions.WriteEVENT_UpdateInventoryS2C(Value1: { { AuraId: strin
 		WriteStringValue(Item_1.AuraName, 2)
 		-- Item_1.FirstOwnerUserId: FirstOwnerUserId
 		local OFFSET_0 = Allocate(8)
-		buffer.writef64(SendBuffer, OFFSET_0, Item_1.FirstOwnerUserId)
+		buffer.writef64(State.SendBuffer, OFFSET_0, Item_1.FirstOwnerUserId)
 		-- Item_1.ObtainedDate: ObtainedDate
 		local OFFSET_1 = Allocate(8)
-		buffer.writef64(SendBuffer, OFFSET_1, Item_1.ObtainedDate)
+		buffer.writef64(State.SendBuffer, OFFSET_1, Item_1.ObtainedDate)
 		-- Item_1.AmountOfTrades: AmountOfTrades
 		if UseVarints() then
 			WriteVarint(Item_1.AmountOfTrades)
 		else
 			local Offset = Allocate(4)
-			buffer.writeu32(SendBuffer, Offset, Item_1.AmountOfTrades)
+			buffer.writeu32(State.SendBuffer, Offset, Item_1.AmountOfTrades)
 		end
 	end
 	-- END ARRAY
@@ -4095,16 +4109,16 @@ function SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1: number, Value2: number, 
 	-- Value: UpdateUIS2C
 	-- Value1: UpdateUIS2C
 	local OFFSET_0 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_0, Value1)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value1)
 	-- Value2: UpdateUIS2C
 	local OFFSET_1 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_1, Value2)
+	buffer.writef64(State.SendBuffer, OFFSET_1, Value2)
 	-- Value3: UpdateUIS2C
 	local OFFSET_2 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_2, Value3)
+	buffer.writef64(State.SendBuffer, OFFSET_2, Value3)
 	-- Value4: UpdateUIS2C
 	local OFFSET_3 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_3, Value4)
+	buffer.writef64(State.SendBuffer, OFFSET_3, Value4)
 	EndMessage(Frame)
 end
 
@@ -4120,12 +4134,12 @@ function SerdesFunctions.WriteFUNCTION_RETURN_GetBalanceFn(Value: number, Invoca
 	-- FUNCTION_RETURN_GetBalanceFn (5)
 	local Frame = BeginMessage(5)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_1, 1)
+	buffer.writeu8(State.SendBuffer, OFFSET_1, 1)
 	-- Value: GetBalanceFn
 	local OFFSET_2 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_2, Value)
+	buffer.writef64(State.SendBuffer, OFFSET_2, Value)
 	EndMessage(Frame)
 end
 
@@ -4137,9 +4151,9 @@ function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value1: { { AuraId:
 	-- FUNCTION_RETURN_GetInventoryFn (6)
 	local Frame = BeginMessage(6)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_1, 1)
+	buffer.writeu8(State.SendBuffer, OFFSET_1, 1)
 	-- Value: GetInventoryFn
 	-- Value1: GetInventoryFn
 	WriteBit(Value1 ~= nil and Value1 ~= Tombstone)
@@ -4157,16 +4171,16 @@ function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value1: { { AuraId:
 				WriteStringValue(Item_2.AuraName, 2)
 				-- Item_2.FirstOwnerUserId: FirstOwnerUserId
 				local OFFSET_0 = Allocate(8)
-				buffer.writef64(SendBuffer, OFFSET_0, Item_2.FirstOwnerUserId)
+				buffer.writef64(State.SendBuffer, OFFSET_0, Item_2.FirstOwnerUserId)
 				-- Item_2.ObtainedDate: ObtainedDate
 				local OFFSET_1 = Allocate(8)
-				buffer.writef64(SendBuffer, OFFSET_1, Item_2.ObtainedDate)
+				buffer.writef64(State.SendBuffer, OFFSET_1, Item_2.ObtainedDate)
 				-- Item_2.AmountOfTrades: AmountOfTrades
 				if UseVarints() then
 					WriteVarint(Item_2.AmountOfTrades)
 				else
 					local Offset = Allocate(4)
-					buffer.writeu32(SendBuffer, Offset, Item_2.AmountOfTrades)
+					buffer.writeu32(State.SendBuffer, Offset, Item_2.AmountOfTrades)
 				end
 			end
 			-- END ARRAY
@@ -4186,7 +4200,7 @@ end
 function SerdesFunctions.WriteCHANNEL_Crates(Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
 	local Frame = BeginMessage(7)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, 0)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, 0)
 	-- Value: Crates
 	-- Value.Stock: Stock
 	-- Value.Stock.RareCrate: RareCrate
@@ -4224,19 +4238,19 @@ function SerdesFunctions.WriteCHANNEL_Crates(Value: { Stock: { RareCrate: { Slot
 	WriteStringValue(Value.Stock.MythicalCrate.Slot5, 2)
 	-- Value.RefreshAt: RefreshAt
 	local OFFSET_1 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_1, Value.RefreshAt)
+	buffer.writef64(State.SendBuffer, OFFSET_1, Value.RefreshAt)
 	EndMessage(Frame)
 end
 
 function SerdesFunctions.WriteCHANNEL_Crates_DELTA(Patch: {[string]: any}): ()
 	local Frame = BeginMessage(7)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, 1)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, 1)
 	local CHANNEL_BITS = 0
 	if Patch.Stock ~= nil then CHANNEL_BITS += 0x1 end
 	if Patch.RefreshAt ~= nil then CHANNEL_BITS += 0x2 end
 	local OFFSET_1 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_1, CHANNEL_BITS)
+	buffer.writeu8(State.SendBuffer, OFFSET_1, CHANNEL_BITS)
 	if Patch.Stock ~= nil then
 		-- Patch.Stock: Stock
 		-- Patch.Stock.RareCrate: RareCrate
@@ -4276,7 +4290,7 @@ function SerdesFunctions.WriteCHANNEL_Crates_DELTA(Patch: {[string]: any}): ()
 	if Patch.RefreshAt ~= nil then
 		-- Patch.RefreshAt: RefreshAt
 		local OFFSET_0 = Allocate(8)
-		buffer.writef64(SendBuffer, OFFSET_0, Patch.RefreshAt)
+		buffer.writef64(State.SendBuffer, OFFSET_0, Patch.RefreshAt)
 	end
 	EndMessage(Frame)
 end
@@ -4613,11 +4627,11 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 	RecieveInstances = Instances or {}
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
@@ -4800,11 +4814,11 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 	end
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)

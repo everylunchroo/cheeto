@@ -96,6 +96,16 @@ local RecieveBitByte = 0
 local RecieveBitCount = 0
 local RecieveMessageStart = 0
 local RecieveFrameEnd = 0
+
+--> The generated serdes reads its buffers through this table rather than closing
+--> over the locals above, so the runtime can live in a separate ModuleScript
+--> without handing out references that go stale. The runtime keeps using the
+--> locals on its own hot path and only mirrors here when a buffer is actually
+--> swapped -- growth and packet boundaries, not per field.
+local State = {
+    SendBuffer = SendBuffer,
+    RecieveBuffer = RecieveBuffer,
+}
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
 
@@ -2173,6 +2183,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
     end
     SendSize = buffer.len(SendBuffer)
 
@@ -2181,6 +2192,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, math.min(SendCursor, buffer.len(SendBuffer)))
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
         SendSize = buffer.len(SendBuffer)
     end
 
@@ -3258,6 +3270,7 @@ local function Load(Save: BufferSave?)
         SendCursor = Save.Cursor
         SendOffset = Save.Cursor
         SendBuffer = Save.Buffer
+        State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
@@ -3270,6 +3283,7 @@ local function Load(Save: BufferSave?)
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     SendInstances = {}
     SendBitByte = 0
     SendBitCount = 0
@@ -3861,13 +3875,13 @@ function SerdesFunctions.ReadEVENT_UpdateBalanceS2C(): (number, number?)
 	-- Value: UpdateBalanceS2C
 	-- Value1: UpdateBalanceS2C
 	local OFFSET_0 = Read(8)
-	local Value1 = buffer.readf64(RecieveBuffer, OFFSET_0)
+	local Value1 = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	-- Value2: UpdateBalanceS2C
 	local Value2
 	if ReadBit() == true then
 		-- Value2: UpdateBalanceS2C
 		local OFFSET_0 = Read(8)
-		Value2 = buffer.readf64(RecieveBuffer, OFFSET_0)
+		Value2 = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	end
 	return Value1, Value2
 end
@@ -3889,15 +3903,15 @@ function SerdesFunctions.ReadEVENT_UpdateInventoryS2C(): ({ { AuraId: string, Au
 		Item_1.AuraName = ReadStringValue(2)
 		-- Item_1.FirstOwnerUserId: FirstOwnerUserId
 		local OFFSET_0 = Read(8)
-		Item_1.FirstOwnerUserId = buffer.readf64(RecieveBuffer, OFFSET_0)
+		Item_1.FirstOwnerUserId = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 		-- Item_1.ObtainedDate: ObtainedDate
 		local OFFSET_1 = Read(8)
-		Item_1.ObtainedDate = buffer.readf64(RecieveBuffer, OFFSET_1)
+		Item_1.ObtainedDate = buffer.readf64(State.RecieveBuffer, OFFSET_1)
 		-- Item_1.AmountOfTrades: AmountOfTrades
 		if UseVarints() then
 			Item_1.AmountOfTrades = ReadVarint()
 		else
-			Item_1.AmountOfTrades = buffer.readu32(RecieveBuffer, Read(4))
+			Item_1.AmountOfTrades = buffer.readu32(State.RecieveBuffer, Read(4))
 		end
 		table.insert(Value1, Item_1)
 	end
@@ -3919,16 +3933,16 @@ function SerdesFunctions.ReadEVENT_UpdateUIS2C(): (number, number, number, numbe
 	-- Value: UpdateUIS2C
 	-- Value1: UpdateUIS2C
 	local OFFSET_0 = Read(8)
-	local Value1 = buffer.readf64(RecieveBuffer, OFFSET_0)
+	local Value1 = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	-- Value2: UpdateUIS2C
 	local OFFSET_1 = Read(8)
-	local Value2 = buffer.readf64(RecieveBuffer, OFFSET_1)
+	local Value2 = buffer.readf64(State.RecieveBuffer, OFFSET_1)
 	-- Value3: UpdateUIS2C
 	local OFFSET_2 = Read(8)
-	local Value3 = buffer.readf64(RecieveBuffer, OFFSET_2)
+	local Value3 = buffer.readf64(State.RecieveBuffer, OFFSET_2)
 	-- Value4: UpdateUIS2C
 	local OFFSET_3 = Read(8)
-	local Value4 = buffer.readf64(RecieveBuffer, OFFSET_3)
+	local Value4 = buffer.readf64(State.RecieveBuffer, OFFSET_3)
 	return Value1, Value2, Value3, Value4
 end
 
@@ -3942,19 +3956,19 @@ function SerdesFunctions.WriteFUNCTION_DATA_GetBalanceFn(Value: nil, InvocationI
 	-- FUNCTION_DATA_GetBalanceFn (5)
 	local Frame = BeginMessage(5)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	EndMessage(Frame)
 end
 
 function SerdesFunctions.ReadFUNCTION_RETURN_GetBalanceFn(): (number)
 	local OFFSET_0 = Read(1)
-	local Success = buffer.readu8(RecieveBuffer, OFFSET_0)
+	local Success = buffer.readu8(State.RecieveBuffer, OFFSET_0)
 	if Success ~= 1 then
 		error("Server encountered an error.")
 	end
 	-- Value: GetBalanceFn
 	local OFFSET_1 = Read(8)
-	local Value = buffer.readf64(RecieveBuffer, OFFSET_1)
+	local Value = buffer.readf64(State.RecieveBuffer, OFFSET_1)
 	return Value
 end
 
@@ -3962,13 +3976,13 @@ function SerdesFunctions.WriteFUNCTION_DATA_GetInventoryFn(Value: nil, Invocatio
 	-- FUNCTION_DATA_GetInventoryFn (6)
 	local Frame = BeginMessage(6)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	EndMessage(Frame)
 end
 
 function SerdesFunctions.ReadFUNCTION_RETURN_GetInventoryFn(): ({ { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, string?)
 	local OFFSET_0 = Read(1)
-	local Success = buffer.readu8(RecieveBuffer, OFFSET_0)
+	local Success = buffer.readu8(State.RecieveBuffer, OFFSET_0)
 	if Success ~= 1 then
 		error("Server encountered an error.")
 	end
@@ -3991,15 +4005,15 @@ function SerdesFunctions.ReadFUNCTION_RETURN_GetInventoryFn(): ({ { AuraId: stri
 			Item_2.AuraName = ReadStringValue(2)
 			-- Item_2.FirstOwnerUserId: FirstOwnerUserId
 			local OFFSET_0 = Read(8)
-			Item_2.FirstOwnerUserId = buffer.readf64(RecieveBuffer, OFFSET_0)
+			Item_2.FirstOwnerUserId = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 			-- Item_2.ObtainedDate: ObtainedDate
 			local OFFSET_1 = Read(8)
-			Item_2.ObtainedDate = buffer.readf64(RecieveBuffer, OFFSET_1)
+			Item_2.ObtainedDate = buffer.readf64(State.RecieveBuffer, OFFSET_1)
 			-- Item_2.AmountOfTrades: AmountOfTrades
 			if UseVarints() then
 				Item_2.AmountOfTrades = ReadVarint()
 			else
-				Item_2.AmountOfTrades = buffer.readu32(RecieveBuffer, Read(4))
+				Item_2.AmountOfTrades = buffer.readu32(State.RecieveBuffer, Read(4))
 			end
 			table.insert(Value1, Item_2)
 		end
@@ -4057,14 +4071,14 @@ function SerdesFunctions.ReadCHANNEL_Crates(): ({ Stock: { RareCrate: { Slot1: s
 	Value.Stock.MythicalCrate.Slot5 = ReadStringValue(2)
 	-- Value.RefreshAt: RefreshAt
 	local OFFSET_0 = Read(8)
-	Value.RefreshAt = buffer.readf64(RecieveBuffer, OFFSET_0)
+	Value.RefreshAt = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	return Value
 end
 
 function SerdesFunctions.ReadCHANNEL_Crates_DELTA(): ({[string]: any})
 	local Patch = {}
 	local OFFSET_0 = Read(1)
-	local CHANNEL_BITS = buffer.readu8(RecieveBuffer, OFFSET_0)
+	local CHANNEL_BITS = buffer.readu8(State.RecieveBuffer, OFFSET_0)
 	if bit32.btest(CHANNEL_BITS, 0x1) == true then
 		-- Patch.Stock: Stock
 		Patch.Stock = {} :: any
@@ -4108,7 +4122,7 @@ function SerdesFunctions.ReadCHANNEL_Crates_DELTA(): ({[string]: any})
 	if bit32.btest(CHANNEL_BITS, 0x2) == true then
 		-- Patch.RefreshAt: RefreshAt
 		local OFFSET_0 = Read(8)
-		Patch.RefreshAt = buffer.readf64(RecieveBuffer, OFFSET_0)
+		Patch.RefreshAt = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	end
 	return Patch
 end
@@ -4327,6 +4341,7 @@ local function StepReplication()
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     table.clear(SendInstances)
     SendBitByte = 0
     SendBitCount = 0
@@ -4354,11 +4369,11 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 	RecieveInstances = Instances or {}
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
@@ -4545,11 +4560,11 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 	end
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)

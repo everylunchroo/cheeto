@@ -98,6 +98,16 @@ local RecieveBitByte = 0
 local RecieveBitCount = 0
 local RecieveMessageStart = 0
 local RecieveFrameEnd = 0
+
+--> The generated serdes reads its buffers through this table rather than closing
+--> over the locals above, so the runtime can live in a separate ModuleScript
+--> without handing out references that go stale. The runtime keeps using the
+--> locals on its own hot path and only mirrors here when a buffer is actually
+--> swapped -- growth and packet boundaries, not per field.
+local State = {
+    SendBuffer = SendBuffer,
+    RecieveBuffer = RecieveBuffer,
+}
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
 
@@ -2175,6 +2185,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
     end
     SendSize = buffer.len(SendBuffer)
 
@@ -2183,6 +2194,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, math.min(SendCursor, buffer.len(SendBuffer)))
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
         SendSize = buffer.len(SendBuffer)
     end
 
@@ -3260,6 +3272,7 @@ local function Load(Save: BufferSave?)
         SendCursor = Save.Cursor
         SendOffset = Save.Cursor
         SendBuffer = Save.Buffer
+        State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
@@ -3272,6 +3285,7 @@ local function Load(Save: BufferSave?)
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     SendInstances = {}
     SendBitByte = 0
     SendBitCount = 0
@@ -3954,9 +3968,9 @@ function SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(Value: { ClanNam
 	-- FUNCTION_RETURN_RequestClanDataFn (9)
 	local Frame = BeginMessage(9)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_1, 1)
+	buffer.writeu8(State.SendBuffer, OFFSET_1, 1)
 	-- Value: RequestClanDataFn
 	-- Value.ClanName: ClanName
 	WriteStringValue(Value.ClanName, 2)
@@ -3981,9 +3995,9 @@ function SerdesFunctions.WriteFUNCTION_RETURN_GetClanListFn(Value: {[string]: { 
 	-- FUNCTION_RETURN_GetClanListFn (10)
 	local Frame = BeginMessage(10)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
-	buffer.writeu8(SendBuffer, OFFSET_1, 1)
+	buffer.writeu8(State.SendBuffer, OFFSET_1, 1)
 	-- Value: GetClanListFn
 	local Elements_1 = 0
 	for _, _ in Value do
@@ -4328,11 +4342,11 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 	RecieveInstances = Instances or {}
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
@@ -4623,11 +4637,11 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 	end
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)

@@ -98,6 +98,16 @@ local RecieveBitByte = 0
 local RecieveBitCount = 0
 local RecieveMessageStart = 0
 local RecieveFrameEnd = 0
+
+--> The generated serdes reads its buffers through this table rather than closing
+--> over the locals above, so the runtime can live in a separate ModuleScript
+--> without handing out references that go stale. The runtime keeps using the
+--> locals on its own hot path and only mirrors here when a buffer is actually
+--> swapped -- growth and packet boundaries, not per field.
+local State = {
+    SendBuffer = SendBuffer,
+    RecieveBuffer = RecieveBuffer,
+}
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
 
@@ -2175,6 +2185,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
     end
     SendSize = buffer.len(SendBuffer)
 
@@ -2183,6 +2194,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, math.min(SendCursor, buffer.len(SendBuffer)))
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
         SendSize = buffer.len(SendBuffer)
     end
 
@@ -3260,6 +3272,7 @@ local function Load(Save: BufferSave?)
         SendCursor = Save.Cursor
         SendOffset = Save.Cursor
         SendBuffer = Save.Buffer
+        State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
@@ -3272,6 +3285,7 @@ local function Load(Save: BufferSave?)
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     SendInstances = {}
     SendBitByte = 0
     SendBitCount = 0
@@ -3927,7 +3941,7 @@ function SerdesFunctions.WriteEVENT_TickSyncS2C(Value: number): ()
 	local Frame = BeginMessage(1)
 	-- Value: TickSyncS2C
 	local OFFSET_0 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_0, Value)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value)
 	EndMessage(Frame)
 end
 
@@ -3953,7 +3967,7 @@ function SerdesFunctions.ReadEVENT_SecReportC2S(): ({ Seq: number, Kind: string,
 	if UseVarints() then
 		Value.Seq = ReadVarint()
 	else
-		Value.Seq = buffer.readu32(RecieveBuffer, Read(4))
+		Value.Seq = buffer.readu32(State.RecieveBuffer, Read(4))
 	end
 	-- Value.Kind: Kind
 	Value.Kind = ReadStringValue(1)
@@ -3978,7 +3992,7 @@ function SerdesFunctions.WriteEVENT_SecControlS2C(Value1: string, Value2: number
 	WriteStringValue(Value1, 2)
 	-- Value2: SecControlS2C
 	local OFFSET_0 = Allocate(8)
-	buffer.writef64(SendBuffer, OFFSET_0, Value2)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value2)
 	EndMessage(Frame)
 end
 
@@ -4322,11 +4336,11 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 	RecieveInstances = Instances or {}
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
@@ -4475,11 +4489,11 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 	end
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)

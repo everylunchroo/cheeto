@@ -96,6 +96,16 @@ local RecieveBitByte = 0
 local RecieveBitCount = 0
 local RecieveMessageStart = 0
 local RecieveFrameEnd = 0
+
+--> The generated serdes reads its buffers through this table rather than closing
+--> over the locals above, so the runtime can live in a separate ModuleScript
+--> without handing out references that go stale. The runtime keeps using the
+--> locals on its own hot path and only mirrors here when a buffer is actually
+--> swapped -- growth and packet boundaries, not per field.
+local State = {
+    SendBuffer = SendBuffer,
+    RecieveBuffer = RecieveBuffer,
+}
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
 
@@ -2173,6 +2183,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
     end
     SendSize = buffer.len(SendBuffer)
 
@@ -2181,6 +2192,7 @@ local function RawAllocate(Bytes: number)
         buffer.copy(Buffer, 0, SendBuffer, 0, math.min(SendCursor, buffer.len(SendBuffer)))
         ReleaseBuffer(SendBuffer)
         SendBuffer = Buffer
+        State.SendBuffer = Buffer
         SendSize = buffer.len(SendBuffer)
     end
 
@@ -3258,6 +3270,7 @@ local function Load(Save: BufferSave?)
         SendCursor = Save.Cursor
         SendOffset = Save.Cursor
         SendBuffer = Save.Buffer
+        State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
@@ -3270,6 +3283,7 @@ local function Load(Save: BufferSave?)
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     SendInstances = {}
     SendBitByte = 0
     SendBitCount = 0
@@ -3868,14 +3882,14 @@ function SerdesFunctions.ReadEVENT_TerritoryCellsS2C(): (number, buffer?, ("anim
 	-- Value: TerritoryCellsS2C
 	-- Value1: TerritoryCellsS2C
 	local OFFSET_0 = Read(8)
-	local Value1 = buffer.readf64(RecieveBuffer, OFFSET_0)
+	local Value1 = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	-- Value2: TerritoryCellsS2C
 	local Value2
 	if ReadBit() == true then
 		-- Value2: TerritoryCellsS2C
 		local Length = ReadLength(2)
 		Value2 = buffer.create(Length)
-		buffer.copy(Value2, 0, RecieveBuffer, Read(Length), Length)
+		buffer.copy(Value2, 0, State.RecieveBuffer, Read(Length), Length)
 	end
 	-- Value3: TerritoryCellsS2C
 	local Value3
@@ -3883,7 +3897,7 @@ function SerdesFunctions.ReadEVENT_TerritoryCellsS2C(): (number, buffer?, ("anim
 		-- Value3: TerritoryCellsS2C
 		Value3 = true :: any
 		local OFFSET_0 = Read(1)
-		local Index = buffer.readu8(RecieveBuffer, OFFSET_0)
+		local Index = buffer.readu8(State.RecieveBuffer, OFFSET_0)
 		if Index == 0 then
 			Value3 = "animate"
 		elseif Index == 1 then
@@ -3905,7 +3919,7 @@ function SerdesFunctions.WriteEVENT_PaintTerritoryC2S(Value: boolean): ()
 		WriteBit(Value)
 	else
 		local Offset = Allocate(1)
-		buffer.writeu8(SendBuffer, Offset, Value and 1 or 0)
+		buffer.writeu8(State.SendBuffer, Offset, Value and 1 or 0)
 	end
 	EndMessage(Frame)
 end
@@ -3917,15 +3931,15 @@ function SerdesFunctions.ReadEVENT_RevengeStrikeFXS2C(): ({ TargetName: string, 
 	Value.TargetName = ReadStringValue(2)
 	-- Value.TargetPosition: TargetPosition
 	local OFFSET_0 = Read(4)
-	local X = buffer.readf32(RecieveBuffer, OFFSET_0)
+	local X = buffer.readf32(State.RecieveBuffer, OFFSET_0)
 	local OFFSET_1 = Read(4)
-	local Y = buffer.readf32(RecieveBuffer, OFFSET_1)
+	local Y = buffer.readf32(State.RecieveBuffer, OFFSET_1)
 	local OFFSET_2 = Read(4)
-	local Z = buffer.readf32(RecieveBuffer, OFFSET_2)
+	local Z = buffer.readf32(State.RecieveBuffer, OFFSET_2)
 	Value.TargetPosition = Vector3.new(X, Y, Z)
 	-- Value.Angle: Angle
 	local OFFSET_3 = Read(4)
-	Value.Angle = buffer.readf32(RecieveBuffer, OFFSET_3)
+	Value.Angle = buffer.readf32(State.RecieveBuffer, OFFSET_3)
 	-- Value.TilePositions: TilePositions
 	-- START ARRAY
 	local Length = ReadLength(2)
@@ -3935,42 +3949,42 @@ function SerdesFunctions.ReadEVENT_RevengeStrikeFXS2C(): ({ TargetName: string, 
 	for Index = 1, Length do
 		-- Item_1: TilePositions
 		local OFFSET_0 = Read(4)
-		X = buffer.readf32(RecieveBuffer, OFFSET_0)
+		X = buffer.readf32(State.RecieveBuffer, OFFSET_0)
 		local OFFSET_1 = Read(4)
-		Y = buffer.readf32(RecieveBuffer, OFFSET_1)
+		Y = buffer.readf32(State.RecieveBuffer, OFFSET_1)
 		local OFFSET_2 = Read(4)
-		Z = buffer.readf32(RecieveBuffer, OFFSET_2)
+		Z = buffer.readf32(State.RecieveBuffer, OFFSET_2)
 		local Item_1 = Vector3.new(X, Y, Z)
 		table.insert(Value.TilePositions, Item_1)
 	end
 	-- END ARRAY
 	-- Value.Altitude: Altitude
 	local OFFSET_4 = Read(4)
-	Value.Altitude = buffer.readf32(RecieveBuffer, OFFSET_4)
+	Value.Altitude = buffer.readf32(State.RecieveBuffer, OFFSET_4)
 	-- Value.Distance: Distance
 	local OFFSET_5 = Read(4)
-	Value.Distance = buffer.readf32(RecieveBuffer, OFFSET_5)
+	Value.Distance = buffer.readf32(State.RecieveBuffer, OFFSET_5)
 	-- Value.Speed: Speed
 	local OFFSET_6 = Read(4)
-	Value.Speed = buffer.readf32(RecieveBuffer, OFFSET_6)
+	Value.Speed = buffer.readf32(State.RecieveBuffer, OFFSET_6)
 	-- Value.LockLead: LockLead
 	local OFFSET_7 = Read(4)
-	Value.LockLead = buffer.readf32(RecieveBuffer, OFFSET_7)
+	Value.LockLead = buffer.readf32(State.RecieveBuffer, OFFSET_7)
 	-- Value.BombCount: BombCount
 	local OFFSET_8 = Read(4)
-	Value.BombCount = buffer.readf32(RecieveBuffer, OFFSET_8)
+	Value.BombCount = buffer.readf32(State.RecieveBuffer, OFFSET_8)
 	-- Value.BombWindow: BombWindow
 	local OFFSET_9 = Read(4)
-	Value.BombWindow = buffer.readf32(RecieveBuffer, OFFSET_9)
+	Value.BombWindow = buffer.readf32(State.RecieveBuffer, OFFSET_9)
 	-- Value.FallTime: FallTime
 	local OFFSET_10 = Read(4)
-	Value.FallTime = buffer.readf32(RecieveBuffer, OFFSET_10)
+	Value.FallTime = buffer.readf32(State.RecieveBuffer, OFFSET_10)
 	-- Value.PlayerSpread: PlayerSpread
 	local OFFSET_11 = Read(4)
-	Value.PlayerSpread = buffer.readf32(RecieveBuffer, OFFSET_11)
+	Value.PlayerSpread = buffer.readf32(State.RecieveBuffer, OFFSET_11)
 	-- Value.TileSpread: TileSpread
 	local OFFSET_12 = Read(4)
-	Value.TileSpread = buffer.readf32(RecieveBuffer, OFFSET_12)
+	Value.TileSpread = buffer.readf32(State.RecieveBuffer, OFFSET_12)
 	return Value
 end
 
@@ -3997,7 +4011,7 @@ end
 function SerdesFunctions.ReadEVENT_PowerGainS2C(): (number)
 	-- Value: PowerGainS2C
 	local OFFSET_0 = Read(8)
-	local Value = buffer.readf64(RecieveBuffer, OFFSET_0)
+	local Value = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	return Value
 end
 
@@ -4253,6 +4267,7 @@ local function StepReplication()
     SendCursor = 0
     SendOffset = 0
     SendBuffer = AcquireBuffer(64)
+    State.SendBuffer = SendBuffer
     table.clear(SendInstances)
     SendBitByte = 0
     SendBitCount = 0
@@ -4280,11 +4295,11 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 	RecieveInstances = Instances or {}
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
@@ -4500,11 +4515,11 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 	end
 	RecieveCursor = 0
 	RecieveBuffer = Buffer
+	State.RecieveBuffer = Buffer
 	RecieveInstanceCursor = 0
 	RecieveBitByte = 0
 	RecieveBitCount = 0
 	RecieveStrings = {}
-	NextRecieveStringId = 1
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
