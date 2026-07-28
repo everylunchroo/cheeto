@@ -347,6 +347,9 @@ local function CloneArray(Source: {any}?): {any}?
         return nil
     end
 
+    -- selene: allow(manual_table_clone)
+    --> NOT table.clone: that carries the source's metatable over, and swapping it
+    --> in here hangs the test suite. The loop is deliberate.
     local Result = {}
     for Index, Value in Source do
         Result[Index] = Value
@@ -1923,6 +1926,8 @@ local function GetMetrics()
 
     local Copy = {}
     for BucketName, Bucket in Metrics do
+        -- selene: allow(manual_table_clone)
+        --> see CloneArray: table.clone is not a safe substitution here
         local BucketCopy = {}
         for Key, Value in Bucket do
             BucketCopy[Key] = Value
@@ -3916,7 +3921,7 @@ if not RunService:IsRunning() then
 		Protocol = table.freeze({
 			Info = RuntimeSupport.ProtocolInfo,
 			QueueHandshake = RuntimeSupport.QueueCapabilityHandshake,
-			Peers = PeerCapabilities,
+			Peers = RuntimeState.PeerCapabilities,
 		}),
 		Transport = table.freeze({
 			Errors = TransportError,
@@ -4217,7 +4222,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 		coroutine.close(SerdesThread)
 	end
 	SerdesThread = coroutine.running()
-	while (RecieveCursor < Size) do
+	while RecieveCursor < Size do
 		local FrameSuccess, Index = pcall(BeginReadMessage, Size)
 		if not FrameSuccess then DropPacket(Player, "Reliable", "MalformedPacket", Size) RecoverMessage() continue end
 		if Index == nil then continue end
@@ -4367,7 +4372,7 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 		coroutine.close(SerdesThread)
 	end
 	SerdesThread = coroutine.running()
-	while (RecieveCursor < Size) do
+	while RecieveCursor < Size do
 		local FrameSuccess, Index = pcall(BeginReadMessage, Size)
 		if not FrameSuccess then DropPacket(Player, "Unreliable", "MalformedPacket", Size) RecoverMessage() continue end
 		if Index == nil then continue end
@@ -4787,7 +4792,7 @@ local Returns = table.freeze({
 	Protocol = table.freeze({
 		Info = RuntimeSupport.ProtocolInfo,
 		QueueHandshake = RuntimeSupport.QueueCapabilityHandshake,
-		Peers = PeerCapabilities,
+		Peers = RuntimeState.PeerCapabilities,
 	}),
 	Transport = table.freeze({
 		Errors = TransportError,
