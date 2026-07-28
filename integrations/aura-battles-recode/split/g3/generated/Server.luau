@@ -4400,7 +4400,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "CreateClanC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "CreateClanC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "CreateClanC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy(Player, "CreateClanC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 5, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_CreateClanC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
@@ -4436,7 +4436,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "RequestClanJoinC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanJoinC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "RequestClanJoinC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy(Player, "RequestClanJoinC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 5, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_RequestClanJoinC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
@@ -4508,7 +4508,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "JailC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "JailC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "JailC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy(Player, "JailC2S", "Reliable", "HasCharacter", nil, { Risk = nil, CooldownSeconds = 1, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_JailC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)

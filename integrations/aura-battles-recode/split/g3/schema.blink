@@ -34,6 +34,7 @@ event CreateClanC2S {
     RateLimitPerSecond: 2,
     RateLimitBurst: 4,
     MaxPacketBytes: 256,
+    CooldownSeconds: 5,
     Data: string
 }
 
@@ -51,6 +52,7 @@ event RequestClanJoinC2S {
     RateLimitPerSecond: 2,
     RateLimitBurst: 4,
     MaxPacketBytes: 256,
+    CooldownSeconds: 5,
     Data: string
 }
 
@@ -84,7 +86,9 @@ event JailC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 2,
     RateLimitBurst: 4,
-    MaxPacketBytes: 256
+    MaxPacketBytes: 256,
+    CooldownSeconds: 1,
+    Policy: "HasCharacter"
 }
 
 function RequestClanDataFn {

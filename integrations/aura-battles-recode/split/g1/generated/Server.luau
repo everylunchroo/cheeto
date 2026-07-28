@@ -4428,7 +4428,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "PaintTerritoryC2S", 30, 60) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "PaintTerritoryC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "PaintTerritoryC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy(Player, "PaintTerritoryC2S", "Reliable", "HasCharacter", nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_PaintTerritoryC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)

@@ -47,6 +47,7 @@ event PaintTerritoryC2S {
     RateLimitPerSecond: 30,
     RateLimitBurst: 60,
     MaxPacketBytes: 256,
+    Policy: "HasCharacter",
     Data: boolean
 }
 

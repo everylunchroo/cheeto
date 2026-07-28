@@ -347,6 +347,18 @@ local function BuildState(Only: { [string]: boolean }?)
 	return State
 end
 
+--> Policy rules live per generated module, so a rule has to be registered on
+--> every group. This matters more than it looks: an event that declares a Policy
+--> the server never registered has EVERY packet dropped, so a missed
+--> registration fails closed and silently.
+local GROUP_COUNT = 4
+
+local function Network_RegisterPolicy(_, Name: string, Callback: (any) -> (boolean, string?))
+	for Group = 1, GROUP_COUNT do
+		GetModule(Group).Security.RegisterPolicy(Name, Callback)
+	end
+end
+
 local AllRoutes, AllState
 
 --> Target is the player for a per-player server connection; omit it on the
@@ -389,6 +401,7 @@ Network.GetRemote = Network_GetRemote
 Network.GetFunction = Network_GetFunction
 Network.GetChannel = Network_GetChannel
 Network.CreateConnection = Network_CreateConnection
+Network.RegisterPolicy = Network_RegisterPolicy
 
 --> Bindables never leave the machine, so they stay real instances.
 local function InstanceAccessor(ClassName: string)

@@ -50,6 +50,7 @@ event SwapRemoteC2S {
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
     MaxPacketBytes: 256,
+    Policy: "HasCharacter",
     Data: Instance(Player)
 }
 
@@ -76,7 +77,8 @@ event SecHelloC2S {
     Priority: Critical,
     RateLimitPerSecond: 2,
     RateLimitBurst: 4,
-    MaxPacketBytes: 256
+    MaxPacketBytes: 256,
+    CooldownSeconds: 1
 }
 
 event SecChallengeS2C {

@@ -181,6 +181,29 @@ function maxBytesFor(name) {
   return MAX_PACKET_BYTES[name] || DEFAULT_MAX_PACKET_BYTES;
 }
 
+// CooldownSeconds is the one constraint the runtime enforces by itself, and it
+// rejects BEFORE deserialising, where the game's own Throttle() runs after. Only
+// set on genuinely one-shot actions, and always looser than the client's own
+// retry cadence so a legitimate retry is never eaten:
+//   SecHello retries every 2s, CratesReady re-asks every 2s.
+const COOLDOWNS = {
+  Jail: 1,
+  CreateClan: 5,
+  RequestClanJoin: 5,
+  CratesReady: 1,
+  SecHello: 1,
+};
+
+// Policy names must be REGISTERED on the server or every packet on that event is
+// dropped -- see CheetoPolicies. "HasCharacter" only goes on events that cannot
+// legitimately fire before the character exists; TerritoryCells and CratesReady
+// are deliberately excluded because both are boot-time ready-pings.
+const POLICIES = {
+  Jail: "HasCharacter",
+  SwapRemote: "HasCharacter",
+  PaintTerritory: "HasCharacter",
+};
+
 function emitEvent(name, dir, from, type, data, priority) {
   let s = `event ${name}${dir} {\n    From: ${from},\n    Type: ${type},\n    Call: ManyAsync`;
   if (priority) s += `,\n    Priority: ${priority}`;
@@ -188,6 +211,8 @@ function emitEvent(name, dir, from, type, data, priority) {
     const r = rateFor(name);
     s += `,\n    RateLimitPerSecond: ${r.perSecond},\n    RateLimitBurst: ${r.burst}`;
     s += `,\n    MaxPacketBytes: ${maxBytesFor(name)}`;
+    if (COOLDOWNS[name]) s += `,\n    CooldownSeconds: ${COOLDOWNS[name]}`;
+    if (POLICIES[name]) s += `,\n    Policy: "${POLICIES[name]}"`;
   }
   if (data != null) s += `,\n    Data: ${data}`;
   s += `\n}\n\n`;
@@ -208,6 +233,8 @@ for (const [idx, spec] of Object.entries(GROUPS)) {
     out += `function ${name}Fn {\n    Yield: Coroutine`;
     out += `,\n    RateLimitPerSecond: ${r.perSecond},\n    RateLimitBurst: ${r.burst}`;
     out += `,\n    MaxPacketBytes: ${maxBytesFor(name)}`;
+    if (COOLDOWNS[name]) out += `,\n    CooldownSeconds: ${COOLDOWNS[name]}`;
+    if (POLICIES[name]) out += `,\n    Policy: "${POLICIES[name]}"`;
     if (f.data != null) out += `,\n    Data: ${f.data}`;
     out += `,\n    Return: ${f.ret}\n}\n\n`;
   }
