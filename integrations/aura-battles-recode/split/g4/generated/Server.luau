@@ -107,6 +107,7 @@ local RecieveFrameEnd = 0
 local State = {
     SendBuffer = SendBuffer,
     RecieveBuffer = RecieveBuffer,
+    SendInstances = SendInstances,
 }
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
@@ -2224,6 +2225,18 @@ function Allocate(Bytes: number)
     return RawAllocate(Bytes)
 end
 
+--> Per-event accessors for the generated event wrappers: they read the cursor to
+--> size an event and rewind it when the queue rejects one. Deliberately not
+--> mirrored into State -- the cursor moves on every allocation, and a table
+--> write per field would cost more than these calls do per event.
+local function Cursor(): number
+    return SendCursor
+end
+
+local function Rewind(To: number)
+    SendCursor = To
+end
+
 local function WriteBit(Value: boolean)
     if not UseBitPacking() then
         local Offset = RawAllocate(1)
@@ -3274,6 +3287,7 @@ local function Load(Save: BufferSave?)
         SendBuffer = Save.Buffer
         State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
+        State.SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
         SendStringIds = Save.StringIds
@@ -3287,6 +3301,7 @@ local function Load(Save: BufferSave?)
     SendBuffer = AcquireBuffer(64)
     State.SendBuffer = SendBuffer
     SendInstances = {}
+    State.SendInstances = SendInstances
     SendBitByte = 0
     SendBitCount = 0
     SendStringIds = {}
@@ -4573,10 +4588,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("ServerMessageS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_ServerMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("ServerMessageS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
@@ -4584,17 +4599,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("ServerMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_ServerMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("ServerMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4602,17 +4617,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("ServerMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_ServerMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("ServerMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4620,20 +4635,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("ServerMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_ServerMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("ServerMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4641,17 +4656,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("ServerMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_ServerMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("ServerMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4661,10 +4676,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("GlobalMessageS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_GlobalMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("GlobalMessageS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
@@ -4672,17 +4687,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("GlobalMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_GlobalMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("GlobalMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4690,17 +4705,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("GlobalMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_GlobalMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("GlobalMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4708,20 +4723,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("GlobalMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_GlobalMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("GlobalMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4729,17 +4744,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("GlobalMessageS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_GlobalMessageS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("GlobalMessageS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4749,10 +4764,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("SpectateS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SpectateS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SpectateS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
 			PlayersMap[Player] = Save()
 		end,
@@ -4760,17 +4775,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SpectateS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SpectateS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SpectateS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4778,17 +4793,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SpectateS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SpectateS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SpectateS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4796,20 +4811,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SpectateS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SpectateS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SpectateS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4817,17 +4832,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SpectateS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SpectateS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SpectateS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4837,10 +4852,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("TrackS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TrackS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
@@ -4848,17 +4863,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4866,17 +4881,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4884,20 +4899,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4905,17 +4920,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4925,10 +4940,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("UntrackS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_UntrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("UntrackS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
@@ -4936,17 +4951,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("UntrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_UntrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("UntrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4954,17 +4969,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("UntrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_UntrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("UntrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4972,20 +4987,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("UntrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_UntrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("UntrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -4993,17 +5008,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("UntrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_UntrackS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("UntrackS2C", "Reliable", EventSize, nil, table.pack(Value))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5043,55 +5058,55 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncS2C", "Unreliable", Player) then DropPacket(Player, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncS2C", "Unreliable", EventSize, Player, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket(Player, "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket(Player, "Unreliable", "MaxPacketBytes", Cursor())
 			else
-				Unreliable:FireClient(Player, Buffer, InstancePayload(SendInstances))
-				TrackSend("Unreliable", SendCursor, Player)
+				Unreliable:FireClient(Player, Buffer, InstancePayload(State.SendInstances))
+				TrackSend("Unreliable", Cursor(), Player)
 			end
 		end,
 		FireAll = function(Value: number): ()
 			Load()
 			if not BeforeSend("TickSyncS2C", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncS2C", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket(nil, "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket(nil, "Unreliable", "MaxPacketBytes", Cursor())
 			else
-				Unreliable:FireAllClients(Buffer, InstancePayload(SendInstances))
-				TrackSend("Unreliable", SendCursor, nil)
+				Unreliable:FireAllClients(Buffer, InstancePayload(State.SendInstances))
+				TrackSend("Unreliable", Cursor(), nil)
 			end
 		end,
 		FireList = function(List: {Player}, Value: number): ()
 			Load()
 			if not BeforeSend("TickSyncS2C", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncS2C", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket(nil, "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket(nil, "Unreliable", "MaxPacketBytes", Cursor())
 			else
 				for _, Player in List do
-					Unreliable:FireClient(Player, Buffer, InstancePayload(SendInstances))
-					TrackSend("Unreliable", SendCursor, Player)
+					Unreliable:FireClient(Player, Buffer, InstancePayload(State.SendInstances))
+					TrackSend("Unreliable", Cursor(), Player)
 				end
 			end
 		end,
@@ -5099,22 +5114,22 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncS2C", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncS2C", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket(nil, "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket(nil, "Unreliable", "MaxPacketBytes", Cursor())
 			else
 				for _, Player in Players:GetPlayers() do
 					if Player == Except then
 						continue
 					end
-					Unreliable:FireClient(Player, Buffer, InstancePayload(SendInstances))
-					TrackSend("Unreliable", SendCursor, Player)
+					Unreliable:FireClient(Player, Buffer, InstancePayload(State.SendInstances))
+					TrackSend("Unreliable", Cursor(), Player)
 				end
 			end
 		end,
@@ -5122,19 +5137,19 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncS2C", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncS2C(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncS2C", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket(GroupName, "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket(GroupName, "Unreliable", "MaxPacketBytes", Cursor())
 			else
 				for _, Player in GetGroupPlayers(GroupName) do
-					Unreliable:FireClient(Player, Buffer, InstancePayload(SendInstances))
-					TrackSend("Unreliable", SendCursor, Player)
+					Unreliable:FireClient(Player, Buffer, InstancePayload(State.SendInstances))
+					TrackSend("Unreliable", Cursor(), Player)
 				end
 			end
 		end,
@@ -5161,10 +5176,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("SecChallengeS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecChallengeS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecChallengeS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
 			PlayersMap[Player] = Save()
 		end,
@@ -5172,17 +5187,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecChallengeS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecChallengeS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecChallengeS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5190,17 +5205,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecChallengeS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecChallengeS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecChallengeS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5208,20 +5223,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecChallengeS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecChallengeS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecChallengeS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5229,17 +5244,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecChallengeS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecChallengeS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecChallengeS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5266,10 +5281,10 @@ local Returns = table.freeze({
 			Load(PlayersMap[Player])
 			if not BeforeSend("SecControlS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecControlS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecControlS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
 			PlayersMap[Player] = Save()
 		end,
@@ -5277,17 +5292,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecControlS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecControlS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecControlS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5295,17 +5310,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecControlS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecControlS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecControlS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5313,20 +5328,20 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecControlS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecControlS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecControlS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
 					continue
 				end
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,
@@ -5334,17 +5349,17 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("SecControlS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecControlS2C(Value1, Value2)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecControlS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
-			local Buffer, Size, Instances = SendBuffer, SendCursor, SendInstances
+			local Buffer, Size, Instances = State.SendBuffer, Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
 				local Position = Allocate(Size)
-				buffer.copy(SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #SendInstances + 1, SendInstances)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
 				PlayersMap[Player] = Save()
 			end
 		end,

@@ -105,6 +105,7 @@ local RecieveFrameEnd = 0
 local State = {
     SendBuffer = SendBuffer,
     RecieveBuffer = RecieveBuffer,
+    SendInstances = SendInstances,
 }
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
@@ -2222,6 +2223,18 @@ function Allocate(Bytes: number)
     return RawAllocate(Bytes)
 end
 
+--> Per-event accessors for the generated event wrappers: they read the cursor to
+--> size an event and rewind it when the queue rejects one. Deliberately not
+--> mirrored into State -- the cursor moves on every allocation, and a table
+--> write per field would cost more than these calls do per event.
+local function Cursor(): number
+    return SendCursor
+end
+
+local function Rewind(To: number)
+    SendCursor = To
+end
+
 local function WriteBit(Value: boolean)
     if not UseBitPacking() then
         local Offset = RawAllocate(1)
@@ -3272,6 +3285,7 @@ local function Load(Save: BufferSave?)
         SendBuffer = Save.Buffer
         State.SendBuffer = Save.Buffer
         SendInstances = Save.Instances
+        State.SendInstances = Save.Instances
         SendBitByte = Save.BitByte
         SendBitCount = Save.BitCount
         SendStringIds = Save.StringIds
@@ -3285,6 +3299,7 @@ local function Load(Save: BufferSave?)
     SendBuffer = AcquireBuffer(64)
     State.SendBuffer = SendBuffer
     SendInstances = {}
+    State.SendInstances = SendInstances
     SendBitByte = 0
     SendBitCount = 0
     SendStringIds = {}
@@ -4633,23 +4648,23 @@ local Returns = table.freeze({
 		Fire = function(Value: Player): ()
 			if not BeforeSend("SwapRemoteC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SwapRemoteC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: Player): number
 			local PredictionId = BeginPrediction("SwapRemoteC2S", table.pack(Value))
 			if not BeforeSend("SwapRemoteC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("SwapRemoteC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
 		end
@@ -4660,18 +4675,18 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncC2S", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncC2S(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncC2S", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket("Client", "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket("Client", "Unreliable", "MaxPacketBytes", Cursor())
 			else
-				Unreliable:FireServer(Buffer, InstancePayload(SendInstances))
-				TrackSend("Unreliable", SendCursor, nil)
+				Unreliable:FireServer(Buffer, InstancePayload(State.SendInstances))
+				TrackSend("Unreliable", Cursor(), nil)
 			end
 			Load(Previous)
 		end,
@@ -4681,21 +4696,21 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncC2S", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_TickSyncC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncC2S", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(SendCursor)
-			buffer.copy(Buffer, 0, SendBuffer, 0, SendCursor)
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and SendCursor > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket("Client", "Unreliable", "MaxPacketBytes", SendCursor)
+			local Buffer = buffer.create(Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket("Client", "Unreliable", "MaxPacketBytes", Cursor())
 			else
-				Unreliable:FireServer(Buffer, InstancePayload(SendInstances))
-				TrackSend("Unreliable", SendCursor, nil)
+				Unreliable:FireServer(Buffer, InstancePayload(State.SendInstances))
+				TrackSend("Unreliable", Cursor(), nil)
 			end
 			Load(Previous)
 			return PredictionId
@@ -4718,23 +4733,23 @@ local Returns = table.freeze({
 		Fire = function(Value: nil): ()
 			if not BeforeSend("SecHelloC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecHelloC2S(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecHelloC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("SecHelloC2S", table.pack(Value))
 			if not BeforeSend("SecHelloC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_SecHelloC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecHelloC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
 		end
@@ -4760,23 +4775,23 @@ local Returns = table.freeze({
 		Fire = function(Value: { Seq: number, Kind: string, Payload: string, Sig: string }): ()
 			if not BeforeSend("SecReportC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			SerdesFunctions.WriteEVENT_SecReportC2S(Value)
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecReportC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: { Seq: number, Kind: string, Payload: string, Sig: string }): number
 			local PredictionId = BeginPrediction("SecReportC2S", table.pack(Value))
 			if not BeforeSend("SecReportC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = SendCursor
+			local PreviousCursor = Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_SecReportC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = SendCursor - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then SendCursor = PreviousCursor return end
+			local EventSize = Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
 			TrackEventSend("SecReportC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
 		end
