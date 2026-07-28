@@ -3852,8 +3852,10 @@ Events.Reliable[4] = {}
 Queue.Reliable[4] = table.create(256)
 Events.Reliable[6] = {}
 Queue.Reliable[6] = table.create(256)
+Events.Reliable[8] = {}
 Queue.Reliable[8] = table.create(256)
 Queue.Reliable[9] = table.create(256)
+Queue.Reliable[10] = table.create(256)
 export type ClanPacket = { ClanName: string, PlayerList: { Player? } }
 export type ClanListMap = {[string]: { Player? }}
 function SerdesFunctions.WriteEVENT_ClanDataPacketS2C(Value: { ClanName: string, PlayerList: { Player? } }): ()
@@ -3938,6 +3940,10 @@ function SerdesFunctions.WriteEVENT_GetConfirmationS2C(Value: Player): ()
 	EndMessage(Frame)
 end
 
+function SerdesFunctions.ReadEVENT_JailC2S(): (nil)
+	return nil
+end
+
 function SerdesFunctions.ReadFUNCTION_DATA_RequestClanDataFn(): (string)
 	-- Value: RequestClanDataFn
 	local Value = ReadStringValue(2)
@@ -3945,8 +3951,8 @@ function SerdesFunctions.ReadFUNCTION_DATA_RequestClanDataFn(): (string)
 end
 
 function SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(Value: { ClanName: string, PlayerList: { Player? } }, InvocationIdentifier: number): ()
-	-- FUNCTION_RETURN_RequestClanDataFn (8)
-	local Frame = BeginMessage(8)
+	-- FUNCTION_RETURN_RequestClanDataFn (9)
+	local Frame = BeginMessage(9)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
@@ -3972,8 +3978,8 @@ function SerdesFunctions.ReadFUNCTION_DATA_GetClanListFn(): (nil)
 end
 
 function SerdesFunctions.WriteFUNCTION_RETURN_GetClanListFn(Value: {[string]: { Player? }}, InvocationIdentifier: number): ()
-	-- FUNCTION_RETURN_GetClanListFn (9)
-	local Frame = BeginMessage(9)
+	-- FUNCTION_RETURN_GetClanListFn (10)
+	local Frame = BeginMessage(10)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
@@ -4155,6 +4161,9 @@ if not RunService:IsRunning() then
 		FireList = NOOP,
 		FireExcept = NOOP,
 		FireGroup = NOOP
+	},
+	JailC2S = {
+		On = NOOP
 	},
 	RequestClanDataFn = {
 		On = NOOP
@@ -4352,6 +4361,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 		end
 		if Index == 1 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "ClanActionC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "ClanActionC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "ClanActionC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4387,6 +4397,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 2 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "CreateClanC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "CreateClanC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "CreateClanC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4422,6 +4433,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 4 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "RequestClanJoinC2S", 2, 4) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanJoinC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "RequestClanJoinC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4457,6 +4469,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 6 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "GetConfirmationC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetConfirmationC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "GetConfirmationC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4492,6 +4505,43 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			end
 		elseif Index == 8 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
+			if not CheckRateLimit(Player, "JailC2S", 2, 4) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "JailC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "JailC2S", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_JailC2S)
+			if Success ~= true then
+				DropPacket(Player, "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "JailC2S", Source = Player, Channel = "Reliable", Error = Value })
+				if RecievePredictionId ~= nil then
+					Load(PlayersMap[Player])
+					WritePredictionAckPayload("JailC2S", false, "MalformedPacket")
+					PlayersMap[Player] = Save()
+				end
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("JailC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("JailC2S", "Reliable", RecieveCursor - EventStart, Player, table.pack(Value))
+			if RecievePredictionId ~= nil then
+				Load(PlayersMap[Player])
+				WritePredictionAckPayload("JailC2S", true, nil)
+				PlayersMap[Player] = Save()
+			end
+			if #Events.Reliable[8] > 0 then
+				for _, Listener in Events.Reliable[8] do
+					task.spawn(Listener, Player, Value)
+				end
+			else
+				if #Queue.Reliable[8] >= 256 then
+					DropPacket(Player, "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[8], {Player, Value} :: {any})
+				end
+			end
+		elseif Index == 9 then
+			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "RequestClanDataFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanDataFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "RequestClanDataFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4514,18 +4564,19 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("RequestClanDataFn", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if Events.Reliable[8] ~= nil then
-				task.spawn(Events.Reliable[8], Player, Value, InvocationIdentifier)
+			if Events.Reliable[9] ~= nil then
+				task.spawn(Events.Reliable[9], Player, Value, InvocationIdentifier)
 			else
-				if #Queue.Reliable[8] >= 256 then
+				if #Queue.Reliable[9] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[8], {Player, Value, InvocationIdentifier} :: {any})
+					table.insert(Queue.Reliable[9], {Player, Value, InvocationIdentifier} :: {any})
 				end
 			end
-		elseif Index == 9 then
+		elseif Index == 10 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "GetClanListFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetClanListFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy(Player, "GetClanListFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4548,14 +4599,14 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("GetClanListFn", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if Events.Reliable[9] ~= nil then
-				task.spawn(Events.Reliable[9], Player, Value, InvocationIdentifier)
+			if Events.Reliable[10] ~= nil then
+				task.spawn(Events.Reliable[10], Player, Value, InvocationIdentifier)
 			else
-				if #Queue.Reliable[9] >= 256 then
+				if #Queue.Reliable[10] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[9], {Player, Value, InvocationIdentifier} :: {any})
+					table.insert(Queue.Reliable[10], {Player, Value, InvocationIdentifier} :: {any})
 				end
 			end
 		end
@@ -5043,41 +5094,27 @@ local Returns = table.freeze({
 			end
 		end,
 	},
-	RequestClanDataFn = {
-		On = function(Listener: (Player, string) -> ({ ClanName: string, PlayerList: { Player? } })): ()
-			Events.Reliable[8] = function(Player: Player, Value: string, InvocationIdentifier: number): ()
-				local ReturnValue: { ClanName: string, PlayerList: { Player? } };
-				local Success, Error = pcall(function ()
-					ReturnValue = Listener(Player, Value)
-				end)
-				if not IsPlayerActive(Player) then return end
-				Load(PlayersMap[Player])
-				if Success ~= true then
-					local Frame = BeginMessage(8)
-					local InvocationOffset = Allocate(1)
-					buffer.writeu8(SendBuffer, InvocationOffset, InvocationIdentifier)
-					local SuccessOffset = Allocate(1)
-					buffer.writeu8(SendBuffer, SuccessOffset, 0)
-					EndMessage(Frame)
-					warn(`"RequestClanDataFn" encountered an error, {Error}`)
-				else
-					SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(ReturnValue, InvocationIdentifier)
-				end
-				PlayersMap[Player] = Save()
+	JailC2S = {
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("JailC2S", Listener)
+			table.insert(Events.Reliable[8], Listener)
+			for Index, Arguments in Queue.Reliable[8] do
+				task.spawn(Listener, table.unpack(Arguments))
 			end
-			task.spawn(function (): ()
-				local EventQueue = Queue.Reliable[8] or {}
-				Queue.Reliable[8] = nil
-				for Index, Arguments in EventQueue do
-					Events.Reliable[8](table.unpack(Arguments))
+			Queue.Reliable[8] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[8], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[8], Index)
 				end
-			end)
+				ReleaseListener()
+			end
 		end
 	},
-	GetClanListFn = {
-		On = function(Listener: (Player, nil) -> ({[string]: { Player? }})): ()
-			Events.Reliable[9] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
-				local ReturnValue: {[string]: { Player? }};
+	RequestClanDataFn = {
+		On = function(Listener: (Player, string) -> ({ ClanName: string, PlayerList: { Player? } })): ()
+			Events.Reliable[9] = function(Player: Player, Value: string, InvocationIdentifier: number): ()
+				local ReturnValue: { ClanName: string, PlayerList: { Player? } };
 				local Success, Error = pcall(function ()
 					ReturnValue = Listener(Player, Value)
 				end)
@@ -5090,9 +5127,9 @@ local Returns = table.freeze({
 					local SuccessOffset = Allocate(1)
 					buffer.writeu8(SendBuffer, SuccessOffset, 0)
 					EndMessage(Frame)
-					warn(`"GetClanListFn" encountered an error, {Error}`)
+					warn(`"RequestClanDataFn" encountered an error, {Error}`)
 				else
-					SerdesFunctions.WriteFUNCTION_RETURN_GetClanListFn(ReturnValue, InvocationIdentifier)
+					SerdesFunctions.WriteFUNCTION_RETURN_RequestClanDataFn(ReturnValue, InvocationIdentifier)
 				end
 				PlayersMap[Player] = Save()
 			end
@@ -5101,6 +5138,37 @@ local Returns = table.freeze({
 				Queue.Reliable[9] = nil
 				for Index, Arguments in EventQueue do
 					Events.Reliable[9](table.unpack(Arguments))
+				end
+			end)
+		end
+	},
+	GetClanListFn = {
+		On = function(Listener: (Player, nil) -> ({[string]: { Player? }})): ()
+			Events.Reliable[10] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+				local ReturnValue: {[string]: { Player? }};
+				local Success, Error = pcall(function ()
+					ReturnValue = Listener(Player, Value)
+				end)
+				if not IsPlayerActive(Player) then return end
+				Load(PlayersMap[Player])
+				if Success ~= true then
+					local Frame = BeginMessage(10)
+					local InvocationOffset = Allocate(1)
+					buffer.writeu8(SendBuffer, InvocationOffset, InvocationIdentifier)
+					local SuccessOffset = Allocate(1)
+					buffer.writeu8(SendBuffer, SuccessOffset, 0)
+					EndMessage(Frame)
+					warn(`"GetClanListFn" encountered an error, {Error}`)
+				else
+					SerdesFunctions.WriteFUNCTION_RETURN_GetClanListFn(ReturnValue, InvocationIdentifier)
+				end
+				PlayersMap[Player] = Save()
+			end
+			task.spawn(function (): ()
+				local EventQueue = Queue.Reliable[10] or {}
+				Queue.Reliable[10] = nil
+				for Index, Arguments in EventQueue do
+					Events.Reliable[10](table.unpack(Arguments))
 				end
 			end)
 		end

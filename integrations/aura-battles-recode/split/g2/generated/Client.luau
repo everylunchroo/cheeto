@@ -4462,6 +4462,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 		elseif Index == 5 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit("Server", "GetBalanceFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetBalanceFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetBalanceFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4477,6 +4478,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 		elseif Index == 6 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit("Server", "GetInventoryFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetInventoryFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetInventoryFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end

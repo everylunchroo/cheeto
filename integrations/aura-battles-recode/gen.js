@@ -2,8 +2,13 @@
 // Edit this file, then `node gen.js` to rewrite every split/gN/schema.blink.
 //
 // Split into groups because Studio rejects a Script.Source over 200,000 chars
-// and each generated module inlines the whole ~140KB Cheeto runtime. Keep the
-// group manifest in split/Network.luau in sync with GROUPS below.
+// and each generated module inlines the whole ~135KB Cheeto runtime, leaving
+// only ~60KB per module for endpoints. Keep the group manifest in
+// split/Network.luau in sync with GROUPS below.
+//
+// After compiling, run `node verify-sizes.js` -- it fails loudly if a group has
+// grown past the ceiling, so an added remote is caught at build time instead of
+// being rejected by Studio at install time.
 
 const fs = require("fs");
 const path = require("path");
@@ -50,9 +55,7 @@ struct CrateState { Stock: CrateStock, RefreshAt: f64 }
 struct ClanPacket { ClanName: string, PlayerList: Instance(Player)?[] }
 map ClanListMap = { [string]: Instance(Player)?[] }
 `,
-  4: `\n`,
-  5: `\n`,
-  6: `
+  4: `
 struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), Sig: string(0..96) }
 `,
 };
@@ -67,6 +70,8 @@ const GROUPS = {
       RollAura: { s2c: "string[]" },
       RegisterKill: { s2c: null },
       PowerGain: { s2c: "f64" },
+      EquipClass: { c2s: "string", s2c: "string?" },
+      DeathOptions: { s2c: "Instance(Player)?" },
     },
     functions: {},
     channels: {},
@@ -100,6 +105,7 @@ const GROUPS = {
       RequestClanJoin: { c2s: "string" },
       UpdateClanUI: { s2c: "string" },
       GetConfirmation: { c2s: "Instance(Player)", s2c: "Instance(Player)" },
+      Jail: { c2s: null },
     },
     functions: {
       RequestClanData: { data: "string", ret: "ClanPacket" },
@@ -107,38 +113,23 @@ const GROUPS = {
     },
     channels: {},
   },
+  // Admin/session traffic plus the anti-cheat channel. The Sec* events are
+  // marked Priority: Critical so a burst of gameplay traffic can never delay a
+  // heartbeat into the guard's timeout window -- that separation used to come
+  // from giving them their own module, which no longer fits in four.
   4: {
-    events: {
-      EquipClass: { c2s: "string", s2c: "string?" },
-      DeathOptions: { s2c: "Instance(Player)?" },
-      Jail: { c2s: null },
-      SwapRemote: { c2s: "Instance(Player)" },
-      TickSync: { c2s: null, s2c: "f64", unreliable: true },
-    },
-    functions: {},
-    channels: {},
-  },
-  // The anti-cheat channel rides Cheeto like everything else, so no plaintext
-  // RemoteEvent survives in the place. Its own group = its own RemoteScope,
-  // WireIds and rate limits, isolated from gameplay traffic. Payloads stay
-  // HMAC-signed on top (SecureReport); buffer packing is not authentication.
-  6: {
-    events: {
-      SecHello: { c2s: null },
-      SecChallenge: { s2c: "(string, string)" },
-      SecReport: { c2s: "SecReportData" },
-      SecControl: { s2c: "(string, f64)" },
-    },
-    functions: {},
-    channels: {},
-  },
-  5: {
     events: {
       ServerMessage: { s2c: "string" },
       GlobalMessage: { s2c: "string" },
       Spectate: { s2c: "(Instance(Player)?, string?)" },
       Track: { s2c: "Instance(Player)?[]" },
       Untrack: { s2c: null },
+      SwapRemote: { c2s: "Instance(Player)" },
+      TickSync: { c2s: null, s2c: "f64", unreliable: true },
+      SecHello: { c2s: null, priority: "Critical" },
+      SecChallenge: { s2c: "(string, string)", priority: "Critical" },
+      SecReport: { c2s: "SecReportData", priority: "Critical" },
+      SecControl: { s2c: "(string, f64)", priority: "Critical" },
     },
     functions: {},
     channels: {},
@@ -179,11 +170,24 @@ function rateFor(name) {
   return RATE_OVERRIDES[name] || C2S_RATE;
 }
 
-function emitEvent(name, dir, from, type, data) {
+// Server-enforced cap on an inbound packet. Everything the client legitimately
+// sends here is tiny (a bool, a name, a player ref); SecReport is the largest at
+// ~300 bytes of signed fields. The cap costs nothing in normal play and bounds
+// what a crafted packet can make the server allocate.
+const MAX_PACKET_BYTES = { SecReport: 512 };
+const DEFAULT_MAX_PACKET_BYTES = 256;
+
+function maxBytesFor(name) {
+  return MAX_PACKET_BYTES[name] || DEFAULT_MAX_PACKET_BYTES;
+}
+
+function emitEvent(name, dir, from, type, data, priority) {
   let s = `event ${name}${dir} {\n    From: ${from},\n    Type: ${type},\n    Call: ManyAsync`;
+  if (priority) s += `,\n    Priority: ${priority}`;
   if (from === "Client") {
     const r = rateFor(name);
     s += `,\n    RateLimitPerSecond: ${r.perSecond},\n    RateLimitBurst: ${r.burst}`;
+    s += `,\n    MaxPacketBytes: ${maxBytesFor(name)}`;
   }
   if (data != null) s += `,\n    Data: ${data}`;
   s += `\n}\n\n`;
@@ -195,14 +199,15 @@ for (const [idx, spec] of Object.entries(GROUPS)) {
 
   for (const [name, e] of Object.entries(spec.events)) {
     const type = e.unreliable ? "Unreliable" : "Reliable";
-    if ("c2s" in e) out += emitEvent(name, "C2S", "Client", type, e.c2s);
-    if ("s2c" in e) out += emitEvent(name, "S2C", "Server", type, e.s2c);
+    if ("c2s" in e) out += emitEvent(name, "C2S", "Client", type, e.c2s, e.priority);
+    if ("s2c" in e) out += emitEvent(name, "S2C", "Server", type, e.s2c, e.priority);
   }
 
   for (const [name, f] of Object.entries(spec.functions)) {
     const r = rateFor(name);
     out += `function ${name}Fn {\n    Yield: Coroutine`;
     out += `,\n    RateLimitPerSecond: ${r.perSecond},\n    RateLimitBurst: ${r.burst}`;
+    out += `,\n    MaxPacketBytes: ${maxBytesFor(name)}`;
     if (f.data != null) out += `,\n    Data: ${f.data}`;
     out += `,\n    Return: ${f.ret}\n}\n\n`;
   }

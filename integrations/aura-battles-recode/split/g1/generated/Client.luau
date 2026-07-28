@@ -3852,6 +3852,10 @@ Events.Reliable[5] = {}
 Queue.Reliable[5] = table.create(256)
 Events.Reliable[6] = {}
 Queue.Reliable[6] = table.create(256)
+Events.Reliable[8] = {}
+Queue.Reliable[8] = table.create(256)
+Events.Reliable[9] = {}
+Queue.Reliable[9] = table.create(256)
 export type CellMode = ("animate" | "damage" | "heal")
 export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
 function SerdesFunctions.WriteEVENT_TerritoryCellsC2S(Value: nil): ()
@@ -3997,6 +4001,39 @@ function SerdesFunctions.ReadEVENT_PowerGainS2C(): (number)
 	return Value
 end
 
+function SerdesFunctions.WriteEVENT_EquipClassC2S(Value: string): ()
+	-- EVENT_EquipClassC2S (7)
+	local Frame = BeginMessage(7)
+	-- Value: EquipClassC2S
+	WriteStringValue(Value, 2)
+	EndMessage(Frame)
+end
+
+function SerdesFunctions.ReadEVENT_EquipClassS2C(): (string?)
+	-- Value: EquipClassS2C
+	local Value
+	if ReadBit() == true then
+		-- Value: EquipClassS2C
+		Value = ReadStringValue(2)
+	end
+	return Value
+end
+
+function SerdesFunctions.ReadEVENT_DeathOptionsS2C(): (Player?)
+	-- Value: DeathOptionsS2C
+	local Value
+	RecieveInstanceCursor += 1
+	if typeof(RecieveInstances[RecieveInstanceCursor]) == "Instance" then
+		RecieveInstanceCursor -= 1
+		-- Value: DeathOptionsS2C
+		RecieveInstanceCursor += 1
+		Value = RecieveInstances[RecieveInstanceCursor]
+		if typeof(Value) ~= "Instance" then error(`Expected an Instance, got {typeof(Value)} instead.`) end
+		if not Value:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value.ClassName}" instead.`) end
+	end
+	return Value
+end
+
 if not RunService:IsRunning() then
 	local NOOP = function() end
 	local Returns = table.freeze({
@@ -4133,6 +4170,16 @@ if not RunService:IsRunning() then
 		On = NOOP
 	},
 	PowerGainS2C = {
+		On = NOOP
+	},
+	EquipClassC2S = {
+		Fire = NOOP,
+		Predict = NOOP
+	},
+	EquipClassS2C = {
+		On = NOOP
+	},
+	DeathOptionsS2C = {
 		On = NOOP
 	},
 	})
@@ -4389,6 +4436,56 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 					table.insert(Queue.Reliable[6], {Value} :: {any})
 				end
 			end
+		elseif Index == 8 then
+			local EventStart = RecieveCursor
+			if not CheckRateLimit("Server", "EquipClassS2C", 0, 0) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "EquipClassS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy("Server", "EquipClassS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_EquipClassS2C)
+			if Success ~= true then
+				DropPacket("Server", "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "EquipClassS2C", Source = "Server", Channel = "Reliable", Error = Value })
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("EquipClassS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("EquipClassS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			if #Events.Reliable[8] > 0 then
+				for _, Listener in Events.Reliable[8] do
+					task.spawn(Listener, Value)
+				end
+			else
+				if #Queue.Reliable[8] >= 256 then
+					DropPacket("Server", "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[8], {Value} :: {any})
+				end
+			end
+		elseif Index == 9 then
+			local EventStart = RecieveCursor
+			if not CheckRateLimit("Server", "DeathOptionsS2C", 0, 0) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "DeathOptionsS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy("Server", "DeathOptionsS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_DeathOptionsS2C)
+			if Success ~= true then
+				DropPacket("Server", "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "DeathOptionsS2C", Source = "Server", Channel = "Reliable", Error = Value })
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("DeathOptionsS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("DeathOptionsS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			if #Events.Reliable[9] > 0 then
+				for _, Listener in Events.Reliable[9] do
+					task.spawn(Listener, Value)
+				end
+			else
+				if #Queue.Reliable[9] >= 256 then
+					DropPacket("Server", "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[9], {Value} :: {any})
+				end
+			end
 		end
 		EndReadMessage()
 		ProfileEnd()
@@ -4584,6 +4681,65 @@ local Returns = table.freeze({
 				local Index = table.find(Events.Reliable[6], Listener)
 				if Index ~= nil then
 					table.remove(Events.Reliable[6], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
+	EquipClassC2S = {
+		Fire = function(Value: string): ()
+			if not BeforeSend("EquipClassC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = SendCursor
+			SerdesFunctions.WriteEVENT_EquipClassC2S(Value)
+			local EventSize = SendCursor - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			TrackEventSend("EquipClassC2S", "Reliable", EventSize, nil, table.pack(Value))
+		end,
+		Predict = function(Value: string): number
+			local PredictionId = BeginPrediction("EquipClassC2S", table.pack(Value))
+			if not BeforeSend("EquipClassC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = SendCursor
+			local PreviousPredictionId = SendPredictionId
+			SendPredictionId = PredictionId
+			SerdesFunctions.WriteEVENT_EquipClassC2S(Value)
+			SendPredictionId = PreviousPredictionId
+			local EventSize = SendCursor - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			TrackEventSend("EquipClassC2S", "Reliable", EventSize, nil, table.pack(Value))
+			return PredictionId
+		end
+	},
+	EquipClassS2C = {
+		On = function(Listener: (Value: string?) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("EquipClassS2C", Listener)
+			table.insert(Events.Reliable[8], Listener)
+			for Index, Arguments in Queue.Reliable[8] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[8] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[8], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[8], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
+	DeathOptionsS2C = {
+		On = function(Listener: (Value: Player?) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("DeathOptionsS2C", Listener)
+			table.insert(Events.Reliable[9], Listener)
+			for Index, Arguments in Queue.Reliable[9] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[9] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[9], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[9], Index)
 				end
 				ReleaseListener()
 			end

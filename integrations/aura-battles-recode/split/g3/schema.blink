@@ -23,6 +23,7 @@ event ClanActionC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Data: (string, Instance(Player)?)
 }
 
@@ -32,6 +33,7 @@ event CreateClanC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 2,
     RateLimitBurst: 4,
+    MaxPacketBytes: 256,
     Data: string
 }
 
@@ -48,6 +50,7 @@ event RequestClanJoinC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 2,
     RateLimitBurst: 4,
+    MaxPacketBytes: 256,
     Data: string
 }
 
@@ -64,6 +67,7 @@ event GetConfirmationC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Data: Instance(Player)
 }
 
@@ -74,10 +78,20 @@ event GetConfirmationS2C {
     Data: Instance(Player)
 }
 
+event JailC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256
+}
+
 function RequestClanDataFn {
     Yield: Coroutine,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Data: string,
     Return: ClanPacket
 }
@@ -86,6 +100,7 @@ function GetClanListFn {
     Yield: Coroutine,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Return: ClanListMap
 }
 

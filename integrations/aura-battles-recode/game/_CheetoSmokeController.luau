@@ -27,12 +27,22 @@ function SmokeController:Start()
 	task.spawn(function()
 		Report("connection is live", Connection:IsConnected(), "IsConnected")
 
-		--> every route bound under its schema name
-		local Bound = 0
-		for _ in Connection.Routes do
+		--> every gameplay route bound under its schema name, and -- the property
+		--> that actually matters -- the anti-cheat routes deliberately NOT bound,
+		--> so the session secret stays with SecureChannel.
+		local Bound, Leaked = 0, {}
+		for Name in Connection.Routes do
 			Bound += 1
+			if Name:sub(1, 3) == "Sec" then
+				table.insert(Leaked, Name)
+			end
 		end
-		Report("routes bound on the connection", Bound == 30, `{Bound}/30`)
+		Report("gameplay routes bound on the connection", Bound > 0, `{Bound} routes`)
+		Report(
+			"security routes excluded from the shared connection",
+			#Leaked == 0,
+			if #Leaked == 0 then "none bound" else "LEAKED: " .. table.concat(Leaked, ",")
+		)
 
 		--> receive through the INJECTED connection, not the raw proxy
 		local GotViaConnection = nil

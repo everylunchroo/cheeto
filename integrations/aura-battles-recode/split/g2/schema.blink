@@ -32,6 +32,7 @@ event EquipAuraC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Data: string
 }
 
@@ -47,13 +48,15 @@ event CratesReadyC2S {
     Type: Reliable,
     Call: ManyAsync,
     RateLimitPerSecond: 2,
-    RateLimitBurst: 4
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256
 }
 
 function GetBalanceFn {
     Yield: Coroutine,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Return: f64
 }
 
@@ -61,6 +64,7 @@ function GetInventoryFn {
     Yield: Coroutine,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
+    MaxPacketBytes: 256,
     Return: (Aura[]?, string?)
 }
 

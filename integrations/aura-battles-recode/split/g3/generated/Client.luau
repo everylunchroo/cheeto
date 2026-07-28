@@ -3850,8 +3850,8 @@ Events.Reliable[5] = {}
 Queue.Reliable[5] = table.create(256)
 Events.Reliable[7] = {}
 Queue.Reliable[7] = table.create(256)
-Queue.Reliable[8] = table.create(256)
 Queue.Reliable[9] = table.create(256)
+Queue.Reliable[10] = table.create(256)
 export type ClanPacket = { ClanName: string, PlayerList: { Player? } }
 export type ClanListMap = {[string]: { Player? }}
 function SerdesFunctions.ReadEVENT_ClanDataPacketS2C(): ({ ClanName: string, PlayerList: { Player? } })
@@ -3940,9 +3940,15 @@ function SerdesFunctions.ReadEVENT_GetConfirmationS2C(): (Player)
 	return Value
 end
 
-function SerdesFunctions.WriteFUNCTION_DATA_RequestClanDataFn(Value: string, InvocationIdentifier: number): ()
-	-- FUNCTION_DATA_RequestClanDataFn (8)
+function SerdesFunctions.WriteEVENT_JailC2S(Value: nil): ()
+	-- EVENT_JailC2S (8)
 	local Frame = BeginMessage(8)
+	EndMessage(Frame)
+end
+
+function SerdesFunctions.WriteFUNCTION_DATA_RequestClanDataFn(Value: string, InvocationIdentifier: number): ()
+	-- FUNCTION_DATA_RequestClanDataFn (9)
+	local Frame = BeginMessage(9)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	-- Value: RequestClanDataFn
@@ -3985,8 +3991,8 @@ function SerdesFunctions.ReadFUNCTION_RETURN_RequestClanDataFn(): ({ ClanName: s
 end
 
 function SerdesFunctions.WriteFUNCTION_DATA_GetClanListFn(Value: nil, InvocationIdentifier: number): ()
-	-- FUNCTION_DATA_GetClanListFn (9)
-	local Frame = BeginMessage(9)
+	-- FUNCTION_DATA_GetClanListFn (10)
+	local Frame = BeginMessage(10)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(SendBuffer, OFFSET_0, InvocationIdentifier)
 	EndMessage(Frame)
@@ -4172,6 +4178,10 @@ if not RunService:IsRunning() then
 	},
 	GetConfirmationS2C = {
 		On = NOOP
+	},
+	JailC2S = {
+		Fire = NOOP,
+		Predict = NOOP
 	},
 	RequestClanDataFn = {
 		Invoke = NOOP
@@ -4408,8 +4418,9 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 					table.insert(Queue.Reliable[7], {Value} :: {any})
 				end
 			end
-		elseif Index == 8 then
+		elseif Index == 9 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit("Server", "RequestClanDataFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanDataFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "RequestClanDataFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4423,8 +4434,9 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			if Invocation ~= nil then
 				task.spawn(Invocation.Thread, Success, ReturnValue)
 			end
-		elseif Index == 9 then
+		elseif Index == 10 then
 			local EventStart = RecieveCursor
+			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit("Server", "GetClanListFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetClanListFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetClanListFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4669,6 +4681,31 @@ local Returns = table.freeze({
 				end
 				ReleaseListener()
 			end
+		end
+	},
+	JailC2S = {
+		Fire = function(Value: nil): ()
+			if not BeforeSend("JailC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = SendCursor
+			SerdesFunctions.WriteEVENT_JailC2S(Value)
+			local EventSize = SendCursor - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			TrackEventSend("JailC2S", "Reliable", EventSize, nil, table.pack(Value))
+		end,
+		Predict = function(Value: nil): number
+			local PredictionId = BeginPrediction("JailC2S", table.pack(Value))
+			if not BeforeSend("JailC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = SendCursor
+			local PreviousPredictionId = SendPredictionId
+			SendPredictionId = PredictionId
+			SerdesFunctions.WriteEVENT_JailC2S(Value)
+			SendPredictionId = PreviousPredictionId
+			local EventSize = SendCursor - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then SendCursor = PreviousCursor return end
+			TrackEventSend("JailC2S", "Reliable", EventSize, nil, table.pack(Value))
+			return PredictionId
 		end
 	},
 	RequestClanDataFn = {

@@ -29,7 +29,8 @@ event TerritoryCellsC2S {
     Type: Reliable,
     Call: ManyAsync,
     RateLimitPerSecond: 5,
-    RateLimitBurst: 10
+    RateLimitBurst: 10,
+    MaxPacketBytes: 256
 }
 
 event TerritoryCellsS2C {
@@ -45,6 +46,7 @@ event PaintTerritoryC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 30,
     RateLimitBurst: 60,
+    MaxPacketBytes: 256,
     Data: boolean
 }
 
@@ -73,5 +75,29 @@ event PowerGainS2C {
     Type: Reliable,
     Call: ManyAsync,
     Data: f64
+}
+
+event EquipClassC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
+    MaxPacketBytes: 256,
+    Data: string
+}
+
+event EquipClassS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: string?
+}
+
+event DeathOptionsS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: Instance(Player)?
 }
 

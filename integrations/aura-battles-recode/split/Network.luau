@@ -8,7 +8,7 @@
 	`:GetBindable`/`:GetBindableFunction` stay instance-backed (a bindable never
 	crosses the network, so there is nothing to pack).
 
-	Generated endpoints are split across five modules only because Studio
+	Generated endpoints are split across four modules only because Studio
 	rejects a Script.Source over 200,000 chars and every generated module
 	inlines the whole Cheeto runtime. MANIFEST below maps a name to its group;
 	it MUST stay in sync with integrations/aura-battles-recode/gen.js.
@@ -30,6 +30,8 @@ local EVENTS = {
 	RollAura = { Group = 1, S2C = true },
 	RegisterKill = { Group = 1, S2C = true },
 	PowerGain = { Group = 1, S2C = true },
+	EquipClass = { Group = 1, C2S = true, S2C = true },
+	DeathOptions = { Group = 1, S2C = true },
 
 	UpdateBalance = { Group = 2, S2C = true },
 	UpdateInventory = { Group = 2, S2C = true },
@@ -43,25 +45,22 @@ local EVENTS = {
 	RequestClanJoin = { Group = 3, C2S = true },
 	UpdateClanUI = { Group = 3, S2C = true },
 	GetConfirmation = { Group = 3, C2S = true, S2C = true },
+	Jail = { Group = 3, C2S = true },
 
-	EquipClass = { Group = 4, C2S = true, S2C = true },
-	DeathOptions = { Group = 4, S2C = true },
-	Jail = { Group = 4, C2S = true },
+	ServerMessage = { Group = 4, S2C = true },
+	GlobalMessage = { Group = 4, S2C = true },
+	Spectate = { Group = 4, S2C = true },
+	Track = { Group = 4, S2C = true },
+	Untrack = { Group = 4, S2C = true },
 	SwapRemote = { Group = 4, C2S = true },
 	TickSync = { Group = 4, C2S = true, S2C = true },
 
-	--> Anti-cheat channel. Its own group means its own RemoteScope, WireIds and
-	--> rate limits, isolated from gameplay traffic.
-	SecHello = { Group = 6, C2S = true },
-	SecChallenge = { Group = 6, S2C = true },
-	SecReport = { Group = 6, C2S = true },
-	SecControl = { Group = 6, S2C = true },
-
-	ServerMessage = { Group = 5, S2C = true },
-	GlobalMessage = { Group = 5, S2C = true },
-	Spectate = { Group = 5, S2C = true },
-	Track = { Group = 5, S2C = true },
-	Untrack = { Group = 5, S2C = true },
+	--> Anti-cheat channel. Marked Priority: Critical in the schema so a burst of
+	--> gameplay traffic cannot delay a heartbeat into the guard's timeout window.
+	SecHello = { Group = 4, C2S = true },
+	SecChallenge = { Group = 4, S2C = true },
+	SecReport = { Group = 4, C2S = true },
+	SecControl = { Group = 4, S2C = true },
 }
 
 local FUNCTIONS = {

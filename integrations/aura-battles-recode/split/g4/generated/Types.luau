@@ -3830,6 +3830,7 @@ local Queue: any = {
     Unreliable = table.create(256)
 }
 
+export type SecReportData = { Seq: number, Kind: string, Payload: string, Sig: string }
 
 
 
