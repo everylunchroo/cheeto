@@ -21,6 +21,8 @@ option ProtocolVersion = 2
 option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "${scope}"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
 `;
 
 // Player-instance array ELEMENTS are optional on purpose. A non-optional

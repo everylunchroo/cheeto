@@ -6,6 +6,8 @@ option ProtocolVersion = 2
 option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "ABRNet1"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
 
 enum CellMode = { animate, damage, heal }
 struct RevengeData {

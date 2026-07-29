@@ -6,6 +6,8 @@ option ProtocolVersion = 2
 option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "ABRNet2"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
 
 struct Aura { AuraId: string, AuraName: string, FirstOwnerUserId: f64, ObtainedDate: f64, AmountOfTrades: u32 }
 struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
