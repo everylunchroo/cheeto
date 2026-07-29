@@ -4079,10 +4079,6 @@ local Queue: any = {
     Unreliable = table.create(256)
 }
 
-export type Aura = { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number }
-export type CrateSlots = { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
-export type CrateStock = { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }
-export type CrateState = { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }
 
 
 

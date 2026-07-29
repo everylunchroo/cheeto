@@ -168,8 +168,8 @@ local WriteStringValue = CHEETO_RUNTIME.WriteStringValue
 local WriteVarint = CHEETO_RUNTIME.WriteVarint
 local SerdesEvent = "?"
 local SerdesThread: thread?
-Events.Reliable[1] = {}
-Queue.Reliable[1] = table.create(256)
+Events.Reliable[0] = {}
+Queue.Reliable[0] = table.create(256)
 Events.Reliable[3] = {}
 Queue.Reliable[3] = table.create(256)
 Events.Reliable[4] = {}
@@ -182,45 +182,24 @@ Events.Reliable[8] = {}
 Queue.Reliable[8] = table.create(256)
 Events.Reliable[9] = {}
 Queue.Reliable[9] = table.create(256)
-export type CellMode = ("animate" | "damage" | "heal")
-export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
-function SerdesFunctions.WriteEVENT_TerritoryCellsC2S(Value: nil): ()
-	-- EVENT_TerritoryCellsC2S (0)
-	local Frame = BeginMessage(0)
-	EndMessage(Frame)
-end
-
-function SerdesFunctions.ReadEVENT_TerritoryCellsS2C(): (number, buffer?, ("animate" | "damage" | "heal")?)
+function SerdesFunctions.ReadEVENT_TerritoryCellsS2C(): (number, buffer, string)
 	-- Value: TerritoryCellsS2C
 	-- Value1: TerritoryCellsS2C
 	local OFFSET_0 = Read(8)
 	local Value1 = buffer.readf64(State.RecieveBuffer, OFFSET_0)
 	-- Value2: TerritoryCellsS2C
-	local Value2
-	if ReadBit() == true then
-		-- Value2: TerritoryCellsS2C
-		local Length = ReadLength(2)
-		Value2 = buffer.create(Length)
-		buffer.copy(Value2, 0, State.RecieveBuffer, Read(Length), Length)
-	end
+	local Length = ReadLength(2)
+	local Value2 = buffer.create(Length)
+	buffer.copy(Value2, 0, State.RecieveBuffer, Read(Length), Length)
 	-- Value3: TerritoryCellsS2C
-	local Value3
-	if ReadBit() == true then
-		-- Value3: TerritoryCellsS2C
-		Value3 = true :: any
-		local OFFSET_0 = Read(1)
-		local Index = buffer.readu8(State.RecieveBuffer, OFFSET_0)
-		if Index == 0 then
-			Value3 = "animate"
-		elseif Index == 1 then
-			Value3 = "damage"
-		elseif Index == 2 then
-			Value3 = "heal"
-		else
-			error(`Unexpected enum: {Index}`)
-		end
-	end
+	local Value3 = ReadStringValue(2)
 	return Value1, Value2, Value3
+end
+
+function SerdesFunctions.WriteEVENT_TerritoryReadyC2S(Value: nil): ()
+	-- EVENT_TerritoryReadyC2S (1)
+	local Frame = BeginMessage(1)
+	EndMessage(Frame)
 end
 
 function SerdesFunctions.WriteEVENT_PaintTerritoryC2S(Value: boolean): ()
@@ -236,83 +215,17 @@ function SerdesFunctions.WriteEVENT_PaintTerritoryC2S(Value: boolean): ()
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.ReadEVENT_RevengeStrikeFXS2C(): ({ TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number })
+function SerdesFunctions.ReadEVENT_RevengeStrikeFXS2C(): (any)
 	-- Value: RevengeStrikeFXS2C
-	local Value = {} :: any
-	-- Value.TargetName: TargetName
-	Value.TargetName = ReadStringValue(2)
-	-- Value.TargetPosition: TargetPosition
-	local OFFSET_0 = Read(4)
-	local X = buffer.readf32(State.RecieveBuffer, OFFSET_0)
-	local OFFSET_1 = Read(4)
-	local Y = buffer.readf32(State.RecieveBuffer, OFFSET_1)
-	local OFFSET_2 = Read(4)
-	local Z = buffer.readf32(State.RecieveBuffer, OFFSET_2)
-	Value.TargetPosition = Vector3.new(X, Y, Z)
-	-- Value.Angle: Angle
-	local OFFSET_3 = Read(4)
-	Value.Angle = buffer.readf32(State.RecieveBuffer, OFFSET_3)
-	-- Value.TilePositions: TilePositions
-	-- START ARRAY
-	local Length = ReadLength(2)
-	if Length < 0 then error(`Expected "Length" to be larger than 0, got {Length} instead.`) end
-	if Length > 65535 then error(`Expected "Length" to be smaller than 65535, got {Length} instead.`) end
-	Value.TilePositions = table.create(Length)
-	for Index = 1, Length do
-		-- Item_1: TilePositions
-		local OFFSET_0 = Read(4)
-		X = buffer.readf32(State.RecieveBuffer, OFFSET_0)
-		local OFFSET_1 = Read(4)
-		Y = buffer.readf32(State.RecieveBuffer, OFFSET_1)
-		local OFFSET_2 = Read(4)
-		Z = buffer.readf32(State.RecieveBuffer, OFFSET_2)
-		local Item_1 = Vector3.new(X, Y, Z)
-		table.insert(Value.TilePositions, Item_1)
-	end
-	-- END ARRAY
-	-- Value.Altitude: Altitude
-	local OFFSET_4 = Read(4)
-	Value.Altitude = buffer.readf32(State.RecieveBuffer, OFFSET_4)
-	-- Value.Distance: Distance
-	local OFFSET_5 = Read(4)
-	Value.Distance = buffer.readf32(State.RecieveBuffer, OFFSET_5)
-	-- Value.Speed: Speed
-	local OFFSET_6 = Read(4)
-	Value.Speed = buffer.readf32(State.RecieveBuffer, OFFSET_6)
-	-- Value.LockLead: LockLead
-	local OFFSET_7 = Read(4)
-	Value.LockLead = buffer.readf32(State.RecieveBuffer, OFFSET_7)
-	-- Value.BombCount: BombCount
-	local OFFSET_8 = Read(4)
-	Value.BombCount = buffer.readf32(State.RecieveBuffer, OFFSET_8)
-	-- Value.BombWindow: BombWindow
-	local OFFSET_9 = Read(4)
-	Value.BombWindow = buffer.readf32(State.RecieveBuffer, OFFSET_9)
-	-- Value.FallTime: FallTime
-	local OFFSET_10 = Read(4)
-	Value.FallTime = buffer.readf32(State.RecieveBuffer, OFFSET_10)
-	-- Value.PlayerSpread: PlayerSpread
-	local OFFSET_11 = Read(4)
-	Value.PlayerSpread = buffer.readf32(State.RecieveBuffer, OFFSET_11)
-	-- Value.TileSpread: TileSpread
-	local OFFSET_12 = Read(4)
-	Value.TileSpread = buffer.readf32(State.RecieveBuffer, OFFSET_12)
+	State.RecieveInstanceCursor += 1
+	local Value = State.RecieveInstances[State.RecieveInstanceCursor]
 	return Value
 end
 
-function SerdesFunctions.ReadEVENT_RollAuraS2C(): ({ string })
+function SerdesFunctions.ReadEVENT_RollAuraS2C(): (any)
 	-- Value: RollAuraS2C
-	-- START ARRAY
-	local Length = ReadLength(2)
-	if Length < 0 then error(`Expected "Length" to be larger than 0, got {Length} instead.`) end
-	if Length > 65535 then error(`Expected "Length" to be smaller than 65535, got {Length} instead.`) end
-	local Value = table.create(Length)
-	for Index = 1, Length do
-		-- Item_1: RollAuraS2C
-		local Item_1 = ReadStringValue(2)
-		table.insert(Value, Item_1)
-	end
-	-- END ARRAY
+	State.RecieveInstanceCursor += 1
+	local Value = State.RecieveInstances[State.RecieveInstanceCursor]
 	return Value
 end
 
@@ -475,12 +388,12 @@ if not RunService:IsRunning() then
 			QuantizeAngle = RuntimeSupport.QuantizeAngle,
 			DequantizeAngle = RuntimeSupport.DequantizeAngle,
 		}),
-	TerritoryCellsC2S = {
-		Fire = NOOP,
-		Predict = NOOP
-	},
 	TerritoryCellsS2C = {
 		On = NOOP
+	},
+	TerritoryReadyC2S = {
+		Fire = NOOP,
+		Predict = NOOP
 	},
 	PaintTerritoryC2S = {
 		Fire = NOOP,
@@ -558,7 +471,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			EndReadMessage()
 			continue
 		end
-		if Index == 1 then
+		if Index == 0 then
 			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "TerritoryCellsS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "TerritoryCellsS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
@@ -571,16 +484,16 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("TerritoryCellsS2C", "Server", "Reliable", table.pack(Value1, Value2, Value3), Size) then RecoverMessage() continue end
 			TrackEventReceive("TerritoryCellsS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value1, Value2, Value3))
-			if #Events.Reliable[1] > 0 then
-				for _, Listener in Events.Reliable[1] do
+			if #Events.Reliable[0] > 0 then
+				for _, Listener in Events.Reliable[0] do
 					task.spawn(Listener, Value1, Value2, Value3)
 				end
 			else
-				if #Queue.Reliable[1] >= 256 then
+				if #Queue.Reliable[0] >= 256 then
 					DropPacket("Server", "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[1], {Value1, Value2, Value3} :: {any})
+					table.insert(Queue.Reliable[0], {Value1, Value2, Value3} :: {any})
 				end
 			end
 		elseif Index == 3 then
@@ -794,46 +707,46 @@ Unreliable.OnClientEvent:Connect(ProcessUnreliablePacket)
 local Returns = table.freeze({
 	StepReplication = StepReplication,
 
-	TerritoryCellsC2S = {
+	TerritoryCellsS2C = {
+		On = function(Listener: (Value1: number, Value2: buffer, Value3: string) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("TerritoryCellsS2C", Listener)
+			table.insert(Events.Reliable[0], Listener)
+			for Index, Arguments in Queue.Reliable[0] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[0] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[0], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[0], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
+	TerritoryReadyC2S = {
 		Fire = function(Value: nil): ()
-			if not BeforeSend("TerritoryCellsC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			if not BeforeSend("TerritoryReadyC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_TerritoryCellsC2S(Value)
+			SerdesFunctions.WriteEVENT_TerritoryReadyC2S(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("TerritoryCellsC2S", "Reliable", EventSize, nil, table.pack(Value))
+			TrackEventSend("TerritoryReadyC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: nil): number
-			local PredictionId = BeginPrediction("TerritoryCellsC2S", table.pack(Value))
-			if not BeforeSend("TerritoryCellsC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			local PredictionId = BeginPrediction("TerritoryReadyC2S", table.pack(Value))
+			if not BeforeSend("TerritoryReadyC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
 			local PreviousPredictionId = State.SendPredictionId
 			State.SendPredictionId = PredictionId
-			SerdesFunctions.WriteEVENT_TerritoryCellsC2S(Value)
+			SerdesFunctions.WriteEVENT_TerritoryReadyC2S(Value)
 			State.SendPredictionId = PreviousPredictionId
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("TerritoryCellsC2S", "Reliable", EventSize, nil, table.pack(Value))
+			TrackEventSend("TerritoryReadyC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
-		end
-	},
-	TerritoryCellsS2C = {
-		On = function(Listener: (Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?) -> ()): () -> ()
-			local ReleaseListener = RuntimeSupport.RegisterListener("TerritoryCellsS2C", Listener)
-			table.insert(Events.Reliable[1], Listener)
-			for Index, Arguments in Queue.Reliable[1] do
-				task.spawn(Listener, table.unpack(Arguments))
-			end
-			Queue.Reliable[1] = {}
-			return function (): ()
-				local Index = table.find(Events.Reliable[1], Listener)
-				if Index ~= nil then
-					table.remove(Events.Reliable[1], Index)
-				end
-				ReleaseListener()
-			end
 		end
 	},
 	PaintTerritoryC2S = {
@@ -862,7 +775,7 @@ local Returns = table.freeze({
 		end
 	},
 	RevengeStrikeFXS2C = {
-		On = function(Listener: (Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }) -> ()): () -> ()
+		On = function(Listener: (Value: any) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("RevengeStrikeFXS2C", Listener)
 			table.insert(Events.Reliable[3], Listener)
 			for Index, Arguments in Queue.Reliable[3] do
@@ -879,7 +792,7 @@ local Returns = table.freeze({
 		end
 	},
 	RollAuraS2C = {
-		On = function(Listener: (Value: { string }) -> ()): () -> ()
+		On = function(Listener: (Value: any) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("RollAuraS2C", Listener)
 			table.insert(Events.Reliable[4], Listener)
 			for Index, Arguments in Queue.Reliable[4] do

@@ -219,28 +219,10 @@ function SerdesFunctions.ReadEVENT_SpectateS2C(): (Player?, string?)
 	return Value1, Value2
 end
 
-function SerdesFunctions.ReadEVENT_TrackS2C(): ({ Player? })
+function SerdesFunctions.ReadEVENT_TrackS2C(): (any)
 	-- Value: TrackS2C
-	-- START ARRAY
-	local Length = ReadLength(2)
-	if Length < 0 then error(`Expected "Length" to be larger than 0, got {Length} instead.`) end
-	if Length > 65535 then error(`Expected "Length" to be smaller than 65535, got {Length} instead.`) end
-	local Value = table.create(Length)
-	for Index = 1, Length do
-		-- Item_1: TrackS2C
-		local Item_1
-		State.RecieveInstanceCursor += 1
-		if typeof(State.RecieveInstances[State.RecieveInstanceCursor]) == "Instance" then
-			State.RecieveInstanceCursor -= 1
-			-- Item_1: TrackS2C
-			State.RecieveInstanceCursor += 1
-			Item_1 = State.RecieveInstances[State.RecieveInstanceCursor]
-			if typeof(Item_1) ~= "Instance" then error(`Expected an Instance, got {typeof(Item_1)} instead.`) end
-			if not Item_1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Item_1.ClassName}" instead.`) end
-		end
-		table.insert(Value, Item_1)
-	end
-	-- END ARRAY
+	State.RecieveInstanceCursor += 1
+	local Value = State.RecieveInstances[State.RecieveInstanceCursor]
 	return Value
 end
 
@@ -853,7 +835,7 @@ local Returns = table.freeze({
 		end
 	},
 	TrackS2C = {
-		On = function(Listener: (Value: { Player? }) -> ()): () -> ()
+		On = function(Listener: (Value: any) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("TrackS2C", Listener)
 			table.insert(Events.Reliable[3], Listener)
 			for Index, Arguments in Queue.Reliable[3] do

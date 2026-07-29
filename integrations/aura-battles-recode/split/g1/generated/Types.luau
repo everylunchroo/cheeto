@@ -4079,8 +4079,6 @@ local Queue: any = {
     Unreliable = table.create(256)
 }
 
-export type CellMode = ("animate" | "damage" | "heal")
-export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
 
 
 

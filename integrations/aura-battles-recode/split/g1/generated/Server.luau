@@ -170,54 +170,31 @@ local WriteStringValue = CHEETO_RUNTIME.WriteStringValue
 local WriteVarint = CHEETO_RUNTIME.WriteVarint
 local SerdesEvent = "?"
 local SerdesThread: thread?
-Events.Reliable[0] = {}
-Queue.Reliable[0] = table.create(256)
+Events.Reliable[1] = {}
+Queue.Reliable[1] = table.create(256)
 Events.Reliable[2] = {}
 Queue.Reliable[2] = table.create(256)
 Events.Reliable[7] = {}
 Queue.Reliable[7] = table.create(256)
-export type CellMode = ("animate" | "damage" | "heal")
-export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
-function SerdesFunctions.ReadEVENT_TerritoryCellsC2S(): (nil)
-	return nil
-end
-
-function SerdesFunctions.WriteEVENT_TerritoryCellsS2C(Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?): ()
-	-- EVENT_TerritoryCellsS2C (1)
-	local Frame = BeginMessage(1)
+function SerdesFunctions.WriteEVENT_TerritoryCellsS2C(Value1: number, Value2: buffer, Value3: string): ()
+	-- EVENT_TerritoryCellsS2C (0)
+	local Frame = BeginMessage(0)
 	-- Value: TerritoryCellsS2C
 	-- Value1: TerritoryCellsS2C
 	local OFFSET_0 = Allocate(8)
 	buffer.writef64(State.SendBuffer, OFFSET_0, Value1)
 	-- Value2: TerritoryCellsS2C
-	WriteBit(Value2 ~= nil and Value2 ~= Tombstone)
-	if Value2 ~= nil then
-		if Value2 ~= Tombstone then
-			-- Value2: TerritoryCellsS2C
-			local Length = buffer.len(Value2)
-			WriteLength(Length, 2)
-			Allocate(Length)
-			buffer.copy(State.SendBuffer, SendOffset, Value2, 0, Length)
-		end
-	end
+	local Length = buffer.len(Value2)
+	WriteLength(Length, 2)
+	Allocate(Length)
+	buffer.copy(State.SendBuffer, SendOffset, Value2, 0, Length)
 	-- Value3: TerritoryCellsS2C
-	WriteBit(Value3 ~= nil and Value3 ~= Tombstone)
-	if Value3 ~= nil then
-		if Value3 ~= Tombstone then
-			-- Value3: TerritoryCellsS2C
-			local OFFSET_0 = Allocate(1)
-			if Value3 == "animate" then
-				buffer.writeu8(State.SendBuffer, OFFSET_0, 0)
-			elseif Value3 == "damage" then
-				buffer.writeu8(State.SendBuffer, OFFSET_0, 1)
-			elseif Value3 == "heal" then
-				buffer.writeu8(State.SendBuffer, OFFSET_0, 2)
-			else
-				error(`Unexpected enum: {Value3}, expected one of "animate" or "damage" or "heal".`)
-			end
-		end
-	end
+	WriteStringValue(Value3, 2)
 	EndMessage(Frame)
+end
+
+function SerdesFunctions.ReadEVENT_TerritoryReadyC2S(): (nil)
+	return nil
 end
 
 function SerdesFunctions.ReadEVENT_PaintTerritoryC2S(): (boolean)
@@ -231,80 +208,19 @@ function SerdesFunctions.ReadEVENT_PaintTerritoryC2S(): (boolean)
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
+function SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value: any): ()
 	-- EVENT_RevengeStrikeFXS2C (3)
 	local Frame = BeginMessage(3)
 	-- Value: RevengeStrikeFXS2C
-	-- Value.TargetName: TargetName
-	WriteStringValue(Value.TargetName, 2)
-	-- Value.TargetPosition: TargetPosition
-	local Vector = Value.TargetPosition
-	local OFFSET_0 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_0, Vector.X)
-	local OFFSET_1 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_1, Vector.Y)
-	local OFFSET_2 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_2, Vector.Z)
-	-- Value.Angle: Angle
-	local OFFSET_3 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_3, Value.Angle)
-	-- Value.TilePositions: TilePositions
-	-- START ARRAY
-	WriteLength(#Value.TilePositions, 2)
-	for Index = 1, #Value.TilePositions do
-		local Item_1 = Value.TilePositions[Index]
-		-- Item_1: TilePositions
-		local Vector = Item_1
-		local OFFSET_0 = Allocate(4)
-		buffer.writef32(State.SendBuffer, OFFSET_0, Vector.X)
-		local OFFSET_1 = Allocate(4)
-		buffer.writef32(State.SendBuffer, OFFSET_1, Vector.Y)
-		local OFFSET_2 = Allocate(4)
-		buffer.writef32(State.SendBuffer, OFFSET_2, Vector.Z)
-	end
-	-- END ARRAY
-	-- Value.Altitude: Altitude
-	local OFFSET_4 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_4, Value.Altitude)
-	-- Value.Distance: Distance
-	local OFFSET_5 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_5, Value.Distance)
-	-- Value.Speed: Speed
-	local OFFSET_6 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_6, Value.Speed)
-	-- Value.LockLead: LockLead
-	local OFFSET_7 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_7, Value.LockLead)
-	-- Value.BombCount: BombCount
-	local OFFSET_8 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_8, Value.BombCount)
-	-- Value.BombWindow: BombWindow
-	local OFFSET_9 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_9, Value.BombWindow)
-	-- Value.FallTime: FallTime
-	local OFFSET_10 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_10, Value.FallTime)
-	-- Value.PlayerSpread: PlayerSpread
-	local OFFSET_11 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_11, Value.PlayerSpread)
-	-- Value.TileSpread: TileSpread
-	local OFFSET_12 = Allocate(4)
-	buffer.writef32(State.SendBuffer, OFFSET_12, Value.TileSpread)
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.WriteEVENT_RollAuraS2C(Value: { string }): ()
+function SerdesFunctions.WriteEVENT_RollAuraS2C(Value: any): ()
 	-- EVENT_RollAuraS2C (4)
 	local Frame = BeginMessage(4)
 	-- Value: RollAuraS2C
-	-- START ARRAY
-	WriteLength(#Value, 2)
-	for Index = 1, #Value do
-		local Item_1 = Value[Index]
-		-- Item_1: RollAuraS2C
-		WriteStringValue(Item_1, 2)
-	end
-	-- END ARRAY
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
@@ -467,15 +383,15 @@ if not RunService:IsRunning() then
 			QuantizeAngle = RuntimeSupport.QuantizeAngle,
 			DequantizeAngle = RuntimeSupport.DequantizeAngle,
 		}),
-	TerritoryCellsC2S = {
-		On = NOOP
-	},
 	TerritoryCellsS2C = {
 		Fire = NOOP,
 		FireAll = NOOP,
 		FireList = NOOP,
 		FireExcept = NOOP,
 		FireGroup = NOOP
+	},
+	TerritoryReadyC2S = {
+		On = NOOP
 	},
 	PaintTerritoryC2S = {
 		On = NOOP
@@ -575,40 +491,40 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			EndReadMessage()
 			continue
 		end
-		if Index == 0 then
+		if Index == 1 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
-			if not CheckRateLimit(Player, "TerritoryCellsC2S", 5, 10) then RecoverMessage() continue end
-			if not RunHooks("BeforeReceive", { Name = "TerritoryCellsC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "TerritoryCellsC2S", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
-			local Success, Value = pcall(SerdesFunctions.ReadEVENT_TerritoryCellsC2S)
+			if not CheckRateLimit(Player, "TerritoryReadyC2S", 2, 4) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "TerritoryReadyC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "TerritoryReadyC2S", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 1, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_TerritoryReadyC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
-				RunHooks("Error", { Name = "TerritoryCellsC2S", Source = Player, Channel = "Reliable", Error = Value })
+				RunHooks("Error", { Name = "TerritoryReadyC2S", Source = Player, Channel = "Reliable", Error = Value })
 				if Frame.HasPredictionId() then
 					Load(PlayersMap[Player])
-					WritePredictionAckPayload("TerritoryCellsC2S", false, "MalformedPacket")
+					WritePredictionAckPayload("TerritoryReadyC2S", false, "MalformedPacket")
 					PlayersMap[Player] = Save()
 				end
 				RecoverMessage() continue
 			end
-			if not RuntimeSupport.ValidateDecodedPayload("TerritoryCellsC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("TerritoryCellsC2S", "Reliable", Frame.At() - EventStart, Player, table.pack(Value))
+			if not RuntimeSupport.ValidateDecodedPayload("TerritoryReadyC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("TerritoryReadyC2S", "Reliable", Frame.At() - EventStart, Player, table.pack(Value))
 			if Frame.HasPredictionId() then
 				Load(PlayersMap[Player])
-				WritePredictionAckPayload("TerritoryCellsC2S", true, nil)
+				WritePredictionAckPayload("TerritoryReadyC2S", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if #Events.Reliable[0] > 0 then
-				for _, Listener in Events.Reliable[0] do
+			if #Events.Reliable[1] > 0 then
+				for _, Listener in Events.Reliable[1] do
 					task.spawn(Listener, Player, Value)
 				end
 			else
-				if #Queue.Reliable[0] >= 256 then
+				if #Queue.Reliable[1] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[0], {Player, Value} :: {any})
+					table.insert(Queue.Reliable[1], {Player, Value} :: {any})
 				end
 			end
 		elseif Index == 2 then
@@ -746,25 +662,8 @@ Unreliable.OnServerEvent:Connect(ProcessUnreliablePacket)
 local Returns = table.freeze({
 	StepReplication = StepReplication,
 
-	TerritoryCellsC2S = {
-		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
-			local ReleaseListener = RuntimeSupport.RegisterListener("TerritoryCellsC2S", Listener)
-			table.insert(Events.Reliable[0], Listener)
-			for Index, Arguments in Queue.Reliable[0] do
-				task.spawn(Listener, table.unpack(Arguments))
-			end
-			Queue.Reliable[0] = {}
-			return function (): ()
-				local Index = table.find(Events.Reliable[0], Listener)
-				if Index ~= nil then
-					table.remove(Events.Reliable[0], Index)
-				end
-				ReleaseListener()
-			end
-		end
-	},
 	TerritoryCellsS2C = {
-		Fire = function(Player: Player, Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?): ()
+		Fire = function(Player: Player, Value1: number, Value2: buffer, Value3: string): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("TerritoryCellsS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -775,7 +674,7 @@ local Returns = table.freeze({
 			TrackEventSend("TerritoryCellsS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2, Value3))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?): ()
+		FireAll = function(Value1: number, Value2: buffer, Value3: string): ()
 			Load()
 			if not BeforeSend("TerritoryCellsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -793,7 +692,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?): ()
+		FireList = function(List: {Player}, Value1: number, Value2: buffer, Value3: string): ()
 			Load()
 			if not BeforeSend("TerritoryCellsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -811,7 +710,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?): ()
+		FireExcept = function(Except: Player, Value1: number, Value2: buffer, Value3: string): ()
 			Load()
 			if not BeforeSend("TerritoryCellsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -832,7 +731,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value1: number, Value2: buffer?, Value3: ("animate" | "damage" | "heal")?): ()
+		FireGroup = function(GroupName: string, Value1: number, Value2: buffer, Value3: string): ()
 			Load()
 			if not BeforeSend("TerritoryCellsS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -850,6 +749,23 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
+	},
+	TerritoryReadyC2S = {
+		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("TerritoryReadyC2S", Listener)
+			table.insert(Events.Reliable[1], Listener)
+			for Index, Arguments in Queue.Reliable[1] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[1] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[1], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[1], Index)
+				end
+				ReleaseListener()
+			end
+		end
 	},
 	PaintTerritoryC2S = {
 		On = function(Listener: (Player: Player, Value: boolean) -> ()): () -> ()
@@ -869,7 +785,7 @@ local Returns = table.freeze({
 		end
 	},
 	RevengeStrikeFXS2C = {
-		Fire = function(Player: Player, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
+		Fire = function(Player: Player, Value: any): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -880,7 +796,7 @@ local Returns = table.freeze({
 			TrackEventSend("RevengeStrikeFXS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
+		FireAll = function(Value: any): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -898,7 +814,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
+		FireList = function(List: {Player}, Value: any): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -916,7 +832,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
+		FireExcept = function(Except: Player, Value: any): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -937,7 +853,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
+		FireGroup = function(GroupName: string, Value: any): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -957,7 +873,7 @@ local Returns = table.freeze({
 		end,
 	},
 	RollAuraS2C = {
-		Fire = function(Player: Player, Value: { string }): ()
+		Fire = function(Player: Player, Value: any): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("RollAuraS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -968,7 +884,7 @@ local Returns = table.freeze({
 			TrackEventSend("RollAuraS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: { string }): ()
+		FireAll = function(Value: any): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -986,7 +902,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: { string }): ()
+		FireList = function(List: {Player}, Value: any): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1004,7 +920,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: { string }): ()
+		FireExcept = function(Except: Player, Value: any): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1025,7 +941,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: { string }): ()
+		FireGroup = function(GroupName: string, Value: any): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)

@@ -41,23 +41,25 @@ option EnableClientShield = true
 option ClientShieldKick = false
 option ClientShieldStrict = false
 
-struct Aura { AuraId: string, AuraName: string, FirstOwnerUserId: f64, ObtainedDate: f64, AmountOfTrades: u32 }
-struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
-struct CrateStock { RareCrate: CrateSlots, LegendaryCrate: CrateSlots, MythicalCrate: CrateSlots }
-struct CrateState { Stock: CrateStock, RefreshAt: f64 }
-
-event UpdateBalanceS2C {
+event UpdateUIS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: (f64, f64?)
+    Data: unknown
 }
 
 event UpdateInventoryS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: (Aura[], string)
+    Data: (unknown, string?)
+}
+
+event UpdateClassesS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: (unknown, string?)
 }
 
 event EquipAuraC2S {
@@ -72,13 +74,6 @@ event EquipAuraC2S {
     Data: string
 }
 
-event UpdateUIS2C {
-    From: Server,
-    Type: Reliable,
-    Call: ManyAsync,
-    Data: (f64, f64, f64, f64)
-}
-
 event CratesReadyC2S {
     From: Client,
     Type: Reliable,
@@ -88,6 +83,13 @@ event CratesReadyC2S {
     MaxPacketBytes: 256,
     CooldownSeconds: 1,
     Risk: Low
+}
+
+event CratesReadyS2C {
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Data: unknown
 }
 
 function GetBalanceFn {
@@ -107,13 +109,16 @@ function GetInventoryFn {
     MaxPacketBytes: 256,
     Auth: "Session",
     Risk: Low,
-    Return: (Aura[]?, string?)
+    Return: unknown
 }
 
-channel Crates {
-    Scope: Global,
-    TickRate: 5,
-    Delta: true,
-    Data: CrateState
+function GetClassesFn {
+    Yield: Coroutine,
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    Risk: Low,
+    Return: unknown
 }
 

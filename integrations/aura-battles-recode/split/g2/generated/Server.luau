@@ -170,242 +170,52 @@ local WriteStringValue = CHEETO_RUNTIME.WriteStringValue
 local WriteVarint = CHEETO_RUNTIME.WriteVarint
 local SerdesEvent = "?"
 local SerdesThread: thread?
-Events.Reliable[2] = {}
-Queue.Reliable[2] = table.create(256)
+Events.Reliable[3] = {}
+Queue.Reliable[3] = table.create(256)
 Events.Reliable[4] = {}
 Queue.Reliable[4] = table.create(256)
-Queue.Reliable[5] = table.create(256)
 Queue.Reliable[6] = table.create(256)
-local CHANNEL_Crates_STATE: {[any]: any} = {}
-local CHANNEL_Crates_DIRTY: {[Player]: {[string]: any}} = {}
-local CHANNEL_Crates_KEYFRAMES: {[Player]: boolean} = {}
-local CHANNEL_Crates_LAST_FLUSH = 0
-local CHANNEL_Crates_LAST_KEYFRAME = 0
-local function CHANNEL_Crates_MARK_DIRTY(Player: Player, Patch: {[string]: any}): ()
-	local Dirty = CHANNEL_Crates_DIRTY[Player]
-	if Dirty == nil then
-		Dirty = {}
-		CHANNEL_Crates_DIRTY[Player] = Dirty
-	end
-	for Key, PatchValue in Patch do
-		Dirty[Key] = if PatchValue == nil then Tombstone else PatchValue
-	end
-end
-local function CHANNEL_Crates_MARK_FULL(Player: Player): ()
-	CHANNEL_Crates_KEYFRAMES[Player] = true
-	CHANNEL_Crates_DIRTY[Player] = nil
-end
-local function CHANNEL_Crates_SET_PLAYER(Player: Player, Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	if not IsPlayerActive(Player) then return end
-	CHANNEL_Crates_STATE[Player] = Value
-	CHANNEL_Crates_MARK_FULL(Player)
-end
-local function CHANNEL_Crates_SET_ALL(Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	CHANNEL_Crates_STATE.__global = Value
-	for _, Player in Players:GetPlayers() do
-		CHANNEL_Crates_SET_PLAYER(Player, Value)
-	end
-end
-local function CHANNEL_Crates_SET_LIST(List: {Player}, Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	for _, Player in List do
-		CHANNEL_Crates_SET_PLAYER(Player, Value)
-	end
-end
-local function CHANNEL_Crates_SET_GROUP(GroupName: string, Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	for _, Player in GetGroupPlayers(GroupName) do
-		CHANNEL_Crates_SET_PLAYER(Player, Value)
-	end
-end
-local function CHANNEL_Crates_SET_ZONE(ZoneName: string, Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	for _, Player in GetInterestZonePlayers("Crates", ZoneName) do
-		CHANNEL_Crates_SET_PLAYER(Player, Value)
-	end
-end
-local function CHANNEL_Crates_SET_DISTANCE(Origin: Vector3, Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }, Radius: number?): ()
-	local EffectiveRadius = Radius or 0
-	for _, Player in GetInterestDistancePlayers("Crates", Origin, EffectiveRadius) do
-		CHANNEL_Crates_SET_PLAYER(Player, Value)
-	end
-end
-local function CHANNEL_Crates_SET_INTEREST_ZONE(Player: Player, ZoneName: string?): ()
-	SetInterestZone("Crates", Player, ZoneName)
-end
-local function CHANNEL_Crates_SET_INTEREST_POSITION(Player: Player, Position: Vector3?): ()
-	SetInterestPosition("Crates", Player, Position)
-end
-local function CHANNEL_Crates_PATCH_PLAYER(Player: Player, Patch: {[string]: any}): ()
-	if not IsPlayerActive(Player) then return end
-	local Value = table.clone(CHANNEL_Crates_STATE[Player] or {})
-	for Key, PatchValue in Patch do
-		Value[Key] = if PatchValue == Tombstone then nil else PatchValue
-	end
-	CHANNEL_Crates_STATE[Player] = Value
-	CHANNEL_Crates_MARK_DIRTY(Player, Patch)
-end
-local function CHANNEL_Crates_PATCH_ALL(Patch: {[string]: any}): ()
-	for _, Player in Players:GetPlayers() do
-		CHANNEL_Crates_PATCH_PLAYER(Player, Patch)
-	end
-end
-local function CHANNEL_Crates_PATCH_LIST(List: {Player}, Patch: {[string]: any}): ()
-	for _, Player in List do
-		CHANNEL_Crates_PATCH_PLAYER(Player, Patch)
-	end
-end
-local function CHANNEL_Crates_PATCH_GROUP(GroupName: string, Patch: {[string]: any}): ()
-	for _, Player in GetGroupPlayers(GroupName) do
-		CHANNEL_Crates_PATCH_PLAYER(Player, Patch)
-	end
-end
-local function CHANNEL_Crates_PATCH_ZONE(ZoneName: string, Patch: {[string]: any}): ()
-	for _, Player in GetInterestZonePlayers("Crates", ZoneName) do
-		CHANNEL_Crates_PATCH_PLAYER(Player, Patch)
-	end
-end
-local function CHANNEL_Crates_PATCH_DISTANCE(Origin: Vector3, Patch: {[string]: any}, Radius: number?): ()
-	local EffectiveRadius = Radius or 0
-	for _, Player in GetInterestDistancePlayers("Crates", Origin, EffectiveRadius) do
-		CHANNEL_Crates_PATCH_PLAYER(Player, Patch)
-	end
-end
-local function CHANNEL_Crates_FLUSH_PLAYER(Player: Player, ForceFull: boolean?): ()
-	if not IsPlayerActive(Player) then return end
-	local Value = CHANNEL_Crates_STATE[Player]
-	if Value == nil then return end
-	local SendFull = ForceFull == true or CHANNEL_Crates_KEYFRAMES[Player] == true
-	if SendFull == true then
-		if not IsPlayerActive(Player) then return end
-		Load(PlayersMap[Player])
-		if not BeforeSend("Crates", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
-		RuntimeSupport.QueueCapabilityHandshake(nil)
-		local PreviousCursor = Frame.Cursor()
-		SerdesFunctions.WriteCHANNEL_Crates(Value)
-		local EventSize = Frame.Cursor() - PreviousCursor
-		if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-		TrackEventSend("Crates", "Reliable", EventSize, Player, table.pack(Value))
-		PlayersMap[Player] = Save()
-		CHANNEL_Crates_KEYFRAMES[Player] = nil
-		CHANNEL_Crates_DIRTY[Player] = nil
-		return
-	end
-	local Patch = CHANNEL_Crates_DIRTY[Player]
-	if Patch == nil or next(Patch) == nil then return end
-	if not IsPlayerActive(Player) then return end
-	Load(PlayersMap[Player])
-	if not BeforeSend("Crates", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
-	RuntimeSupport.QueueCapabilityHandshake(nil)
-	local PreviousCursor = Frame.Cursor()
-	SerdesFunctions.WriteCHANNEL_Crates_DELTA(Patch)
-	local EventSize = Frame.Cursor() - PreviousCursor
-	if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-	TrackEventSend("Crates", "Reliable", EventSize, Player, table.pack(Patch))
-	PlayersMap[Player] = Save()
-	CHANNEL_Crates_DIRTY[Player] = nil
-end
-local function CHANNEL_Crates_FLUSH_ALL(ForceFull: boolean?): ()
-	for _, Player in Players:GetPlayers() do
-		CHANNEL_Crates_FLUSH_PLAYER(Player, ForceFull)
-	end
-end
-local function CHANNEL_Crates_FLUSH_LIST(List: {Player}, ForceFull: boolean?): ()
-	for _, Player in List do
-		CHANNEL_Crates_FLUSH_PLAYER(Player, ForceFull)
-	end
-end
-local function CHANNEL_Crates_FLUSH_GROUP(GroupName: string, ForceFull: boolean?): ()
-	for _, Player in GetGroupPlayers(GroupName) do
-		CHANNEL_Crates_FLUSH_PLAYER(Player, ForceFull)
-	end
-end
-local function CHANNEL_Crates_FLUSH_ZONE(ZoneName: string, ForceFull: boolean?): ()
-	for _, Player in GetInterestZonePlayers("Crates", ZoneName) do
-		CHANNEL_Crates_FLUSH_PLAYER(Player, ForceFull)
-	end
-end
-local function CHANNEL_Crates_FLUSH_DISTANCE(Origin: Vector3, Radius: number?, ForceFull: boolean?): ()
-	local EffectiveRadius = Radius or 0
-	for _, Player in GetInterestDistancePlayers("Crates", Origin, EffectiveRadius) do
-		CHANNEL_Crates_FLUSH_PLAYER(Player, ForceFull)
-	end
-end
-local function CHANNEL_Crates_AUTO_FLUSH(): ()
-	local Now = os.clock()
-	if Now - CHANNEL_Crates_LAST_FLUSH < 0.2 then
-		return
-	end
-	CHANNEL_Crates_LAST_FLUSH = Now
-	local ForceFull = false
-	CHANNEL_Crates_FLUSH_ALL(ForceFull)
-end
-RegisterStateFlusher(CHANNEL_Crates_AUTO_FLUSH)
-local function CHANNEL_Crates_GET(Player: Player?): ({ Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }?)
-	return if Player then CHANNEL_Crates_STATE[Player] else CHANNEL_Crates_STATE.__global
-end
-local function CHANNEL_Crates_CLEAR(Player: Player?): ()
-	if Player ~= nil then
-		CHANNEL_Crates_STATE[Player] = nil
-		CHANNEL_Crates_DIRTY[Player] = nil
-		CHANNEL_Crates_KEYFRAMES[Player] = nil
-	else
-		table.clear(CHANNEL_Crates_STATE)
-		table.clear(CHANNEL_Crates_DIRTY)
-		table.clear(CHANNEL_Crates_KEYFRAMES)
-	end
-end
-export type Aura = { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number }
-export type CrateSlots = { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
-export type CrateStock = { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }
-export type CrateState = { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }
-function SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1: number, Value2: number?): ()
-	-- EVENT_UpdateBalanceS2C (0)
+Queue.Reliable[7] = table.create(256)
+Queue.Reliable[8] = table.create(256)
+function SerdesFunctions.WriteEVENT_UpdateUIS2C(Value: any): ()
+	-- EVENT_UpdateUIS2C (0)
 	local Frame = BeginMessage(0)
-	-- Value: UpdateBalanceS2C
-	-- Value1: UpdateBalanceS2C
-	local OFFSET_0 = Allocate(8)
-	buffer.writef64(State.SendBuffer, OFFSET_0, Value1)
-	-- Value2: UpdateBalanceS2C
+	-- Value: UpdateUIS2C
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
+	EndMessage(Frame)
+end
+
+function SerdesFunctions.WriteEVENT_UpdateInventoryS2C(Value1: any, Value2: string?): ()
+	-- EVENT_UpdateInventoryS2C (1)
+	local Frame = BeginMessage(1)
+	-- Value: UpdateInventoryS2C
+	-- Value1: UpdateInventoryS2C
+	table.insert(State.SendInstances, if Value1 == nil then Null else Value1)
+	-- Value2: UpdateInventoryS2C
 	WriteBit(Value2 ~= nil and Value2 ~= Tombstone)
 	if Value2 ~= nil then
 		if Value2 ~= Tombstone then
-			-- Value2: UpdateBalanceS2C
-			local OFFSET_0 = Allocate(8)
-			buffer.writef64(State.SendBuffer, OFFSET_0, Value2)
+			-- Value2: UpdateInventoryS2C
+			WriteStringValue(Value2, 2)
 		end
 	end
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.WriteEVENT_UpdateInventoryS2C(Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }, Value2: string): ()
-	-- EVENT_UpdateInventoryS2C (1)
-	local Frame = BeginMessage(1)
-	-- Value: UpdateInventoryS2C
-	-- Value1: UpdateInventoryS2C
-	-- START ARRAY
-	WriteLength(#Value1, 2)
-	for Index = 1, #Value1 do
-		local Item_1 = Value1[Index]
-		-- Item_1: UpdateInventoryS2C
-		-- Item_1.AuraId: AuraId
-		WriteStringValue(Item_1.AuraId, 2)
-		-- Item_1.AuraName: AuraName
-		WriteStringValue(Item_1.AuraName, 2)
-		-- Item_1.FirstOwnerUserId: FirstOwnerUserId
-		local OFFSET_0 = Allocate(8)
-		buffer.writef64(State.SendBuffer, OFFSET_0, Item_1.FirstOwnerUserId)
-		-- Item_1.ObtainedDate: ObtainedDate
-		local OFFSET_1 = Allocate(8)
-		buffer.writef64(State.SendBuffer, OFFSET_1, Item_1.ObtainedDate)
-		-- Item_1.AmountOfTrades: AmountOfTrades
-		if UseVarints() then
-			WriteVarint(Item_1.AmountOfTrades)
-		else
-			local Offset = Allocate(4)
-			buffer.writeu32(State.SendBuffer, Offset, Item_1.AmountOfTrades)
+function SerdesFunctions.WriteEVENT_UpdateClassesS2C(Value1: any, Value2: string?): ()
+	-- EVENT_UpdateClassesS2C (2)
+	local Frame = BeginMessage(2)
+	-- Value: UpdateClassesS2C
+	-- Value1: UpdateClassesS2C
+	table.insert(State.SendInstances, if Value1 == nil then Null else Value1)
+	-- Value2: UpdateClassesS2C
+	WriteBit(Value2 ~= nil and Value2 ~= Tombstone)
+	if Value2 ~= nil then
+		if Value2 ~= Tombstone then
+			-- Value2: UpdateClassesS2C
+			WriteStringValue(Value2, 2)
 		end
 	end
-	-- END ARRAY
-	-- Value2: UpdateInventoryS2C
-	WriteStringValue(Value2, 2)
 	EndMessage(Frame)
 end
 
@@ -415,27 +225,16 @@ function SerdesFunctions.ReadEVENT_EquipAuraC2S(): (string)
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1: number, Value2: number, Value3: number, Value4: number): ()
-	-- EVENT_UpdateUIS2C (3)
-	local Frame = BeginMessage(3)
-	-- Value: UpdateUIS2C
-	-- Value1: UpdateUIS2C
-	local OFFSET_0 = Allocate(8)
-	buffer.writef64(State.SendBuffer, OFFSET_0, Value1)
-	-- Value2: UpdateUIS2C
-	local OFFSET_1 = Allocate(8)
-	buffer.writef64(State.SendBuffer, OFFSET_1, Value2)
-	-- Value3: UpdateUIS2C
-	local OFFSET_2 = Allocate(8)
-	buffer.writef64(State.SendBuffer, OFFSET_2, Value3)
-	-- Value4: UpdateUIS2C
-	local OFFSET_3 = Allocate(8)
-	buffer.writef64(State.SendBuffer, OFFSET_3, Value4)
-	EndMessage(Frame)
-end
-
 function SerdesFunctions.ReadEVENT_CratesReadyC2S(): (nil)
 	return nil
+end
+
+function SerdesFunctions.WriteEVENT_CratesReadyS2C(Value: any): ()
+	-- EVENT_CratesReadyS2C (5)
+	local Frame = BeginMessage(5)
+	-- Value: CratesReadyS2C
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
+	EndMessage(Frame)
 end
 
 function SerdesFunctions.ReadFUNCTION_DATA_GetBalanceFn(): (nil)
@@ -443,8 +242,8 @@ function SerdesFunctions.ReadFUNCTION_DATA_GetBalanceFn(): (nil)
 end
 
 function SerdesFunctions.WriteFUNCTION_RETURN_GetBalanceFn(Value: number, InvocationIdentifier: number): ()
-	-- FUNCTION_RETURN_GetBalanceFn (5)
-	local Frame = BeginMessage(5)
+	-- FUNCTION_RETURN_GetBalanceFn (6)
+	local Frame = BeginMessage(6)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
@@ -459,151 +258,31 @@ function SerdesFunctions.ReadFUNCTION_DATA_GetInventoryFn(): (nil)
 	return nil
 end
 
-function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, Value2: string?, InvocationIdentifier: number): ()
-	-- FUNCTION_RETURN_GetInventoryFn (6)
-	local Frame = BeginMessage(6)
+function SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(Value: any, InvocationIdentifier: number): ()
+	-- FUNCTION_RETURN_GetInventoryFn (7)
+	local Frame = BeginMessage(7)
 	local OFFSET_0 = Allocate(1)
 	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
 	buffer.writeu8(State.SendBuffer, OFFSET_1, 1)
 	-- Value: GetInventoryFn
-	-- Value1: GetInventoryFn
-	WriteBit(Value1 ~= nil and Value1 ~= Tombstone)
-	if Value1 ~= nil then
-		if Value1 ~= Tombstone then
-			-- Value1: GetInventoryFn
-			-- START ARRAY
-			WriteLength(#Value1, 2)
-			for Index = 1, #Value1 do
-				local Item_2 = Value1[Index]
-				-- Item_2: GetInventoryFn
-				-- Item_2.AuraId: AuraId
-				WriteStringValue(Item_2.AuraId, 2)
-				-- Item_2.AuraName: AuraName
-				WriteStringValue(Item_2.AuraName, 2)
-				-- Item_2.FirstOwnerUserId: FirstOwnerUserId
-				local OFFSET_0 = Allocate(8)
-				buffer.writef64(State.SendBuffer, OFFSET_0, Item_2.FirstOwnerUserId)
-				-- Item_2.ObtainedDate: ObtainedDate
-				local OFFSET_1 = Allocate(8)
-				buffer.writef64(State.SendBuffer, OFFSET_1, Item_2.ObtainedDate)
-				-- Item_2.AmountOfTrades: AmountOfTrades
-				if UseVarints() then
-					WriteVarint(Item_2.AmountOfTrades)
-				else
-					local Offset = Allocate(4)
-					buffer.writeu32(State.SendBuffer, Offset, Item_2.AmountOfTrades)
-				end
-			end
-			-- END ARRAY
-		end
-	end
-	-- Value2: GetInventoryFn
-	WriteBit(Value2 ~= nil and Value2 ~= Tombstone)
-	if Value2 ~= nil then
-		if Value2 ~= Tombstone then
-			-- Value2: GetInventoryFn
-			WriteStringValue(Value2, 2)
-		end
-	end
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.WriteCHANNEL_Crates(Value: { Stock: { RareCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, LegendaryCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }, MythicalCrate: { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string } }, RefreshAt: number }): ()
-	local Frame = BeginMessage(7)
-	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(State.SendBuffer, OFFSET_0, 0)
-	-- Value: Crates
-	-- Value.Stock: Stock
-	-- Value.Stock.RareCrate: RareCrate
-	-- Value.Stock.RareCrate.Slot1: Slot1
-	WriteStringValue(Value.Stock.RareCrate.Slot1, 2)
-	-- Value.Stock.RareCrate.Slot2: Slot2
-	WriteStringValue(Value.Stock.RareCrate.Slot2, 2)
-	-- Value.Stock.RareCrate.Slot3: Slot3
-	WriteStringValue(Value.Stock.RareCrate.Slot3, 2)
-	-- Value.Stock.RareCrate.Slot4: Slot4
-	WriteStringValue(Value.Stock.RareCrate.Slot4, 2)
-	-- Value.Stock.RareCrate.Slot5: Slot5
-	WriteStringValue(Value.Stock.RareCrate.Slot5, 2)
-	-- Value.Stock.LegendaryCrate: LegendaryCrate
-	-- Value.Stock.LegendaryCrate.Slot1: Slot1
-	WriteStringValue(Value.Stock.LegendaryCrate.Slot1, 2)
-	-- Value.Stock.LegendaryCrate.Slot2: Slot2
-	WriteStringValue(Value.Stock.LegendaryCrate.Slot2, 2)
-	-- Value.Stock.LegendaryCrate.Slot3: Slot3
-	WriteStringValue(Value.Stock.LegendaryCrate.Slot3, 2)
-	-- Value.Stock.LegendaryCrate.Slot4: Slot4
-	WriteStringValue(Value.Stock.LegendaryCrate.Slot4, 2)
-	-- Value.Stock.LegendaryCrate.Slot5: Slot5
-	WriteStringValue(Value.Stock.LegendaryCrate.Slot5, 2)
-	-- Value.Stock.MythicalCrate: MythicalCrate
-	-- Value.Stock.MythicalCrate.Slot1: Slot1
-	WriteStringValue(Value.Stock.MythicalCrate.Slot1, 2)
-	-- Value.Stock.MythicalCrate.Slot2: Slot2
-	WriteStringValue(Value.Stock.MythicalCrate.Slot2, 2)
-	-- Value.Stock.MythicalCrate.Slot3: Slot3
-	WriteStringValue(Value.Stock.MythicalCrate.Slot3, 2)
-	-- Value.Stock.MythicalCrate.Slot4: Slot4
-	WriteStringValue(Value.Stock.MythicalCrate.Slot4, 2)
-	-- Value.Stock.MythicalCrate.Slot5: Slot5
-	WriteStringValue(Value.Stock.MythicalCrate.Slot5, 2)
-	-- Value.RefreshAt: RefreshAt
-	local OFFSET_1 = Allocate(8)
-	buffer.writef64(State.SendBuffer, OFFSET_1, Value.RefreshAt)
-	EndMessage(Frame)
+function SerdesFunctions.ReadFUNCTION_DATA_GetClassesFn(): (nil)
+	return nil
 end
 
-function SerdesFunctions.WriteCHANNEL_Crates_DELTA(Patch: {[string]: any}): ()
-	local Frame = BeginMessage(7)
+function SerdesFunctions.WriteFUNCTION_RETURN_GetClassesFn(Value: any, InvocationIdentifier: number): ()
+	-- FUNCTION_RETURN_GetClassesFn (8)
+	local Frame = BeginMessage(8)
 	local OFFSET_0 = Allocate(1)
-	buffer.writeu8(State.SendBuffer, OFFSET_0, 1)
-	local CHANNEL_BITS = 0
-	if Patch.Stock ~= nil then CHANNEL_BITS += 0x1 end
-	if Patch.RefreshAt ~= nil then CHANNEL_BITS += 0x2 end
+	buffer.writeu8(State.SendBuffer, OFFSET_0, InvocationIdentifier)
 	local OFFSET_1 = Allocate(1)
-	buffer.writeu8(State.SendBuffer, OFFSET_1, CHANNEL_BITS)
-	if Patch.Stock ~= nil then
-		-- Patch.Stock: Stock
-		-- Patch.Stock.RareCrate: RareCrate
-		-- Patch.Stock.RareCrate.Slot1: Slot1
-		WriteStringValue(Patch.Stock.RareCrate.Slot1, 2)
-		-- Patch.Stock.RareCrate.Slot2: Slot2
-		WriteStringValue(Patch.Stock.RareCrate.Slot2, 2)
-		-- Patch.Stock.RareCrate.Slot3: Slot3
-		WriteStringValue(Patch.Stock.RareCrate.Slot3, 2)
-		-- Patch.Stock.RareCrate.Slot4: Slot4
-		WriteStringValue(Patch.Stock.RareCrate.Slot4, 2)
-		-- Patch.Stock.RareCrate.Slot5: Slot5
-		WriteStringValue(Patch.Stock.RareCrate.Slot5, 2)
-		-- Patch.Stock.LegendaryCrate: LegendaryCrate
-		-- Patch.Stock.LegendaryCrate.Slot1: Slot1
-		WriteStringValue(Patch.Stock.LegendaryCrate.Slot1, 2)
-		-- Patch.Stock.LegendaryCrate.Slot2: Slot2
-		WriteStringValue(Patch.Stock.LegendaryCrate.Slot2, 2)
-		-- Patch.Stock.LegendaryCrate.Slot3: Slot3
-		WriteStringValue(Patch.Stock.LegendaryCrate.Slot3, 2)
-		-- Patch.Stock.LegendaryCrate.Slot4: Slot4
-		WriteStringValue(Patch.Stock.LegendaryCrate.Slot4, 2)
-		-- Patch.Stock.LegendaryCrate.Slot5: Slot5
-		WriteStringValue(Patch.Stock.LegendaryCrate.Slot5, 2)
-		-- Patch.Stock.MythicalCrate: MythicalCrate
-		-- Patch.Stock.MythicalCrate.Slot1: Slot1
-		WriteStringValue(Patch.Stock.MythicalCrate.Slot1, 2)
-		-- Patch.Stock.MythicalCrate.Slot2: Slot2
-		WriteStringValue(Patch.Stock.MythicalCrate.Slot2, 2)
-		-- Patch.Stock.MythicalCrate.Slot3: Slot3
-		WriteStringValue(Patch.Stock.MythicalCrate.Slot3, 2)
-		-- Patch.Stock.MythicalCrate.Slot4: Slot4
-		WriteStringValue(Patch.Stock.MythicalCrate.Slot4, 2)
-		-- Patch.Stock.MythicalCrate.Slot5: Slot5
-		WriteStringValue(Patch.Stock.MythicalCrate.Slot5, 2)
-	end
-	if Patch.RefreshAt ~= nil then
-		-- Patch.RefreshAt: RefreshAt
-		local OFFSET_0 = Allocate(8)
-		buffer.writef64(State.SendBuffer, OFFSET_0, Patch.RefreshAt)
-	end
+	buffer.writeu8(State.SendBuffer, OFFSET_1, 1)
+	-- Value: GetClassesFn
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
@@ -722,7 +401,7 @@ if not RunService:IsRunning() then
 			QuantizeAngle = RuntimeSupport.QuantizeAngle,
 			DequantizeAngle = RuntimeSupport.DequantizeAngle,
 		}),
-	UpdateBalanceS2C = {
+	UpdateUIS2C = {
 		Fire = NOOP,
 		FireAll = NOOP,
 		FireList = NOOP,
@@ -736,18 +415,25 @@ if not RunService:IsRunning() then
 		FireExcept = NOOP,
 		FireGroup = NOOP
 	},
-	EquipAuraC2S = {
-		On = NOOP
-	},
-	UpdateUIS2C = {
+	UpdateClassesS2C = {
 		Fire = NOOP,
 		FireAll = NOOP,
 		FireList = NOOP,
 		FireExcept = NOOP,
 		FireGroup = NOOP
 	},
+	EquipAuraC2S = {
+		On = NOOP
+	},
 	CratesReadyC2S = {
 		On = NOOP
+	},
+	CratesReadyS2C = {
+		Fire = NOOP,
+		FireAll = NOOP,
+		FireList = NOOP,
+		FireExcept = NOOP,
+		FireGroup = NOOP
 	},
 	GetBalanceFn = {
 		On = NOOP
@@ -755,32 +441,8 @@ if not RunService:IsRunning() then
 	GetInventoryFn = {
 		On = NOOP
 	},
-	Crates = {
-		Set = NOOP,
-		SetPlayer = NOOP,
-		SetAll = NOOP,
-		SetList = NOOP,
-		SetGroup = NOOP,
-		SetZone = NOOP,
-		SetDistance = NOOP,
-		SetInterestZone = NOOP,
-		SetInterestPosition = NOOP,
-		Patch = NOOP,
-		PatchPlayer = NOOP,
-		PatchAll = NOOP,
-		PatchList = NOOP,
-		PatchGroup = NOOP,
-		PatchZone = NOOP,
-		PatchDistance = NOOP,
-		Flush = NOOP,
-		FlushPlayer = NOOP,
-		FlushAll = NOOP,
-		FlushList = NOOP,
-		FlushGroup = NOOP,
-		FlushZone = NOOP,
-		FlushDistance = NOOP,
-		Get = NOOP,
-		Clear = NOOP
+	GetClassesFn = {
+		On = NOOP
 	},
 	})
 	return Returns :: CHEETO_EVENTS_SYMBOL
@@ -832,7 +494,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			EndReadMessage()
 			continue
 		end
-		if Index == 2 then
+		if Index == 3 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "EquipAuraC2S", 5, 10) then RecoverMessage() continue end
@@ -857,16 +519,16 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("EquipAuraC2S", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if #Events.Reliable[2] > 0 then
-				for _, Listener in Events.Reliable[2] do
+			if #Events.Reliable[3] > 0 then
+				for _, Listener in Events.Reliable[3] do
 					task.spawn(Listener, Player, Value)
 				end
 			else
-				if #Queue.Reliable[2] >= 256 then
+				if #Queue.Reliable[3] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[2], {Player, Value} :: {any})
+					table.insert(Queue.Reliable[3], {Player, Value} :: {any})
 				end
 			end
 		elseif Index == 4 then
@@ -905,7 +567,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 					table.insert(Queue.Reliable[4], {Player, Value} :: {any})
 				end
 			end
-		elseif Index == 5 then
+		elseif Index == 6 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "GetBalanceFn", 5, 10) then RecoverMessage() continue end
@@ -931,17 +593,17 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("GetBalanceFn", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if Events.Reliable[5] ~= nil then
-				task.spawn(Events.Reliable[5], Player, Value, InvocationIdentifier)
+			if Events.Reliable[6] ~= nil then
+				task.spawn(Events.Reliable[6], Player, Value, InvocationIdentifier)
 			else
-				if #Queue.Reliable[5] >= 256 then
+				if #Queue.Reliable[6] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[5], {Player, Value, InvocationIdentifier} :: {any})
+					table.insert(Queue.Reliable[6], {Player, Value, InvocationIdentifier} :: {any})
 				end
 			end
-		elseif Index == 6 then
+		elseif Index == 7 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "GetInventoryFn", 5, 10) then RecoverMessage() continue end
@@ -967,14 +629,50 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("GetInventoryFn", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if Events.Reliable[6] ~= nil then
-				task.spawn(Events.Reliable[6], Player, Value, InvocationIdentifier)
+			if Events.Reliable[7] ~= nil then
+				task.spawn(Events.Reliable[7], Player, Value, InvocationIdentifier)
 			else
-				if #Queue.Reliable[6] >= 256 then
+				if #Queue.Reliable[7] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[6], {Player, Value, InvocationIdentifier} :: {any})
+					table.insert(Queue.Reliable[7], {Player, Value, InvocationIdentifier} :: {any})
+				end
+			end
+		elseif Index == 8 then
+			local EventStart = Frame.At()
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
+			if not CheckRateLimit(Player, "GetClassesFn", 5, 10) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "GetClassesFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckAuth("Session", { Name = "GetClassesFn", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "AuthRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "GetClassesFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
+			local Success, Value = pcall(SerdesFunctions.ReadFUNCTION_DATA_GetClassesFn)
+			if Success ~= true then
+				DropPacket(Player, "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "GetClassesFn", Source = Player, Channel = "Reliable", Error = Value })
+				if Frame.HasPredictionId() then
+					Load(PlayersMap[Player])
+					WritePredictionAckPayload("GetClassesFn", false, "MalformedPacket")
+					PlayersMap[Player] = Save()
+				end
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("GetClassesFn", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("GetClassesFn", "Reliable", Frame.At() - EventStart, Player, table.pack(Value))
+			if Frame.HasPredictionId() then
+				Load(PlayersMap[Player])
+				WritePredictionAckPayload("GetClassesFn", true, nil)
+				PlayersMap[Player] = Save()
+			end
+			if Events.Reliable[8] ~= nil then
+				task.spawn(Events.Reliable[8], Player, Value, InvocationIdentifier)
+			else
+				if #Queue.Reliable[8] >= 256 then
+					DropPacket(Player, "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[8], {Player, Value, InvocationIdentifier} :: {any})
 				end
 			end
 		end
@@ -1038,27 +736,27 @@ Unreliable.OnServerEvent:Connect(ProcessUnreliablePacket)
 local Returns = table.freeze({
 	StepReplication = StepReplication,
 
-	UpdateBalanceS2C = {
-		Fire = function(Player: Player, Value1: number, Value2: number?): ()
+	UpdateUIS2C = {
+		Fire = function(Player: Player, Value: any): ()
 			Load(PlayersMap[Player])
-			if not BeforeSend("UpdateBalanceS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
+			if not BeforeSend("UpdateUIS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1, Value2)
+			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateBalanceS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
+			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value1: number, Value2: number?): ()
+		FireAll = function(Value: any): ()
 			Load()
-			if not BeforeSend("UpdateBalanceS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1, Value2)
+			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateBalanceS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				Load(PlayersMap[Player])
@@ -1068,15 +766,15 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value1: number, Value2: number?): ()
+		FireList = function(List: {Player}, Value: any): ()
 			Load()
-			if not BeforeSend("UpdateBalanceS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1, Value2)
+			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateBalanceS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in List do
 				Load(PlayersMap[Player])
@@ -1086,15 +784,15 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value1: number, Value2: number?): ()
+		FireExcept = function(Except: Player, Value: any): ()
 			Load()
-			if not BeforeSend("UpdateBalanceS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1, Value2)
+			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateBalanceS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
 				if Player == Except then
@@ -1107,15 +805,15 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value1: number, Value2: number?): ()
+		FireGroup = function(GroupName: string, Value: any): ()
 			Load()
-			if not BeforeSend("UpdateBalanceS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateBalanceS2C(Value1, Value2)
+			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateBalanceS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
@@ -1127,7 +825,7 @@ local Returns = table.freeze({
 		end,
 	},
 	UpdateInventoryS2C = {
-		Fire = function(Player: Player, Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }, Value2: string): ()
+		Fire = function(Player: Player, Value1: any, Value2: string?): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("UpdateInventoryS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1138,7 +836,7 @@ local Returns = table.freeze({
 			TrackEventSend("UpdateInventoryS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }, Value2: string): ()
+		FireAll = function(Value1: any, Value2: string?): ()
 			Load()
 			if not BeforeSend("UpdateInventoryS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1156,7 +854,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }, Value2: string): ()
+		FireList = function(List: {Player}, Value1: any, Value2: string?): ()
 			Load()
 			if not BeforeSend("UpdateInventoryS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1174,7 +872,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }, Value2: string): ()
+		FireExcept = function(Except: Player, Value1: any, Value2: string?): ()
 			Load()
 			if not BeforeSend("UpdateInventoryS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1195,7 +893,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }, Value2: string): ()
+		FireGroup = function(GroupName: string, Value1: any, Value2: string?): ()
 			Load()
 			if not BeforeSend("UpdateInventoryS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1204,6 +902,94 @@ local Returns = table.freeze({
 			local EventSize = Frame.Cursor() - PreviousCursor
 			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("UpdateInventoryS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in GetGroupPlayers(GroupName) do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+	},
+	UpdateClassesS2C = {
+		Fire = function(Player: Player, Value1: any, Value2: string?): ()
+			Load(PlayersMap[Player])
+			if not BeforeSend("UpdateClassesS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_UpdateClassesS2C(Value1, Value2)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("UpdateClassesS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2))
+			PlayersMap[Player] = Save()
+		end,
+		FireAll = function(Value1: any, Value2: string?): ()
+			Load()
+			if not BeforeSend("UpdateClassesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_UpdateClassesS2C(Value1, Value2)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("UpdateClassesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in Players:GetPlayers() do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireList = function(List: {Player}, Value1: any, Value2: string?): ()
+			Load()
+			if not BeforeSend("UpdateClassesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_UpdateClassesS2C(Value1, Value2)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("UpdateClassesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in List do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireExcept = function(Except: Player, Value1: any, Value2: string?): ()
+			Load()
+			if not BeforeSend("UpdateClassesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_UpdateClassesS2C(Value1, Value2)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("UpdateClassesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in Players:GetPlayers() do
+				if Player == Except then
+					continue
+				end
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireGroup = function(GroupName: string, Value1: any, Value2: string?): ()
+			Load()
+			if not BeforeSend("UpdateClassesS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_UpdateClassesS2C(Value1, Value2)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("UpdateClassesS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
 				Load(PlayersMap[Player])
@@ -1217,107 +1003,19 @@ local Returns = table.freeze({
 	EquipAuraC2S = {
 		On = function(Listener: (Player: Player, Value: string) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("EquipAuraC2S", Listener)
-			table.insert(Events.Reliable[2], Listener)
-			for Index, Arguments in Queue.Reliable[2] do
+			table.insert(Events.Reliable[3], Listener)
+			for Index, Arguments in Queue.Reliable[3] do
 				task.spawn(Listener, table.unpack(Arguments))
 			end
-			Queue.Reliable[2] = {}
+			Queue.Reliable[3] = {}
 			return function (): ()
-				local Index = table.find(Events.Reliable[2], Listener)
+				local Index = table.find(Events.Reliable[3], Listener)
 				if Index ~= nil then
-					table.remove(Events.Reliable[2], Index)
+					table.remove(Events.Reliable[3], Index)
 				end
 				ReleaseListener()
 			end
 		end
-	},
-	UpdateUIS2C = {
-		Fire = function(Player: Player, Value1: number, Value2: number, Value3: number, Value4: number): ()
-			Load(PlayersMap[Player])
-			if not BeforeSend("UpdateUIS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
-			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1, Value2, Value3, Value4)
-			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, Player, table.pack(Value1, Value2, Value3, Value4))
-			PlayersMap[Player] = Save()
-		end,
-		FireAll = function(Value1: number, Value2: number, Value3: number, Value4: number): ()
-			Load()
-			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
-			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1, Value2, Value3, Value4)
-			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2, Value3, Value4))
-			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
-			for _, Player in Players:GetPlayers() do
-				Load(PlayersMap[Player])
-				local Position = Allocate(Size)
-				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
-				PlayersMap[Player] = Save()
-			end
-		end,
-		FireList = function(List: {Player}, Value1: number, Value2: number, Value3: number, Value4: number): ()
-			Load()
-			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
-			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1, Value2, Value3, Value4)
-			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2, Value3, Value4))
-			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
-			for _, Player in List do
-				Load(PlayersMap[Player])
-				local Position = Allocate(Size)
-				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
-				PlayersMap[Player] = Save()
-			end
-		end,
-		FireExcept = function(Except: Player, Value1: number, Value2: number, Value3: number, Value4: number): ()
-			Load()
-			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
-			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1, Value2, Value3, Value4)
-			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2, Value3, Value4))
-			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
-			for _, Player in Players:GetPlayers() do
-				if Player == Except then
-					continue
-				end
-				Load(PlayersMap[Player])
-				local Position = Allocate(Size)
-				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
-				PlayersMap[Player] = Save()
-			end
-		end,
-		FireGroup = function(GroupName: string, Value1: number, Value2: number, Value3: number, Value4: number): ()
-			Load()
-			if not BeforeSend("UpdateUIS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
-			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Frame.Cursor()
-			SerdesFunctions.WriteEVENT_UpdateUIS2C(Value1, Value2, Value3, Value4)
-			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
-			TrackEventSend("UpdateUIS2C", "Reliable", EventSize, nil, table.pack(Value1, Value2, Value3, Value4))
-			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
-			for _, Player in GetGroupPlayers(GroupName) do
-				Load(PlayersMap[Player])
-				local Position = Allocate(Size)
-				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
-				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
-				PlayersMap[Player] = Save()
-			end
-		end,
 	},
 	CratesReadyC2S = {
 		On = function(Listener: (Player: Player, Value: nil) -> ()): () -> ()
@@ -1336,9 +1034,97 @@ local Returns = table.freeze({
 			end
 		end
 	},
+	CratesReadyS2C = {
+		Fire = function(Player: Player, Value: any): ()
+			Load(PlayersMap[Player])
+			if not BeforeSend("CratesReadyS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_CratesReadyS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("CratesReadyS2C", "Reliable", EventSize, Player, table.pack(Value))
+			PlayersMap[Player] = Save()
+		end,
+		FireAll = function(Value: any): ()
+			Load()
+			if not BeforeSend("CratesReadyS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_CratesReadyS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("CratesReadyS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in Players:GetPlayers() do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireList = function(List: {Player}, Value: any): ()
+			Load()
+			if not BeforeSend("CratesReadyS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_CratesReadyS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("CratesReadyS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in List do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireExcept = function(Except: Player, Value: any): ()
+			Load()
+			if not BeforeSend("CratesReadyS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_CratesReadyS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("CratesReadyS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in Players:GetPlayers() do
+				if Player == Except then
+					continue
+				end
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireGroup = function(GroupName: string, Value: any): ()
+			Load()
+			if not BeforeSend("CratesReadyS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_CratesReadyS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("CratesReadyS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in GetGroupPlayers(GroupName) do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+	},
 	GetBalanceFn = {
 		On = function(Listener: (Player, nil) -> (number)): ()
-			Events.Reliable[5] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+			Events.Reliable[6] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
 				local ReturnValue: number;
 				local Success, Error = pcall(function ()
 					ReturnValue = Listener(Player, Value)
@@ -1346,7 +1132,7 @@ local Returns = table.freeze({
 				if not IsPlayerActive(Player) then return end
 				Load(PlayersMap[Player])
 				if Success ~= true then
-					local Frame = BeginMessage(5)
+					local Frame = BeginMessage(6)
 					local InvocationOffset = Allocate(1)
 					buffer.writeu8(State.SendBuffer, InvocationOffset, InvocationIdentifier)
 					local SuccessOffset = Allocate(1)
@@ -1359,37 +1145,6 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 			task.spawn(function (): ()
-				local EventQueue = Queue.Reliable[5] or {}
-				Queue.Reliable[5] = nil
-				for Index, Arguments in EventQueue do
-					Events.Reliable[5](table.unpack(Arguments))
-				end
-			end)
-		end
-	},
-	GetInventoryFn = {
-		On = function(Listener: (Player, nil) -> ({ { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, string?)): ()
-			Events.Reliable[6] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
-				local ReturnValue1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, ReturnValue2: string?;
-				local Success, Error = pcall(function ()
-					ReturnValue1, ReturnValue2 = Listener(Player, Value)
-				end)
-				if not IsPlayerActive(Player) then return end
-				Load(PlayersMap[Player])
-				if Success ~= true then
-					local Frame = BeginMessage(6)
-					local InvocationOffset = Allocate(1)
-					buffer.writeu8(State.SendBuffer, InvocationOffset, InvocationIdentifier)
-					local SuccessOffset = Allocate(1)
-					buffer.writeu8(State.SendBuffer, SuccessOffset, 0)
-					EndMessage(Frame)
-					warn(`"GetInventoryFn" encountered an error, {Error}`)
-				else
-					SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(ReturnValue1, ReturnValue2, InvocationIdentifier)
-				end
-				PlayersMap[Player] = Save()
-			end
-			task.spawn(function (): ()
 				local EventQueue = Queue.Reliable[6] or {}
 				Queue.Reliable[6] = nil
 				for Index, Arguments in EventQueue do
@@ -1398,32 +1153,67 @@ local Returns = table.freeze({
 			end)
 		end
 	},
-	Crates = {
-		Set = CHANNEL_Crates_SET_ALL,
-		SetPlayer = CHANNEL_Crates_SET_PLAYER,
-		SetAll = CHANNEL_Crates_SET_ALL,
-		SetList = CHANNEL_Crates_SET_LIST,
-		SetGroup = CHANNEL_Crates_SET_GROUP,
-		SetZone = CHANNEL_Crates_SET_ZONE,
-		SetDistance = CHANNEL_Crates_SET_DISTANCE,
-		SetInterestZone = CHANNEL_Crates_SET_INTEREST_ZONE,
-		SetInterestPosition = CHANNEL_Crates_SET_INTEREST_POSITION,
-		Patch = CHANNEL_Crates_PATCH_ALL,
-		PatchPlayer = CHANNEL_Crates_PATCH_PLAYER,
-		PatchAll = CHANNEL_Crates_PATCH_ALL,
-		PatchList = CHANNEL_Crates_PATCH_LIST,
-		PatchGroup = CHANNEL_Crates_PATCH_GROUP,
-		PatchZone = CHANNEL_Crates_PATCH_ZONE,
-		PatchDistance = CHANNEL_Crates_PATCH_DISTANCE,
-		Flush = CHANNEL_Crates_FLUSH_ALL,
-		FlushPlayer = CHANNEL_Crates_FLUSH_PLAYER,
-		FlushAll = CHANNEL_Crates_FLUSH_ALL,
-		FlushList = CHANNEL_Crates_FLUSH_LIST,
-		FlushGroup = CHANNEL_Crates_FLUSH_GROUP,
-		FlushZone = CHANNEL_Crates_FLUSH_ZONE,
-		FlushDistance = CHANNEL_Crates_FLUSH_DISTANCE,
-		Get = CHANNEL_Crates_GET,
-		Clear = CHANNEL_Crates_CLEAR
+	GetInventoryFn = {
+		On = function(Listener: (Player, nil) -> (any)): ()
+			Events.Reliable[7] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+				local ReturnValue: any;
+				local Success, Error = pcall(function ()
+					ReturnValue = Listener(Player, Value)
+				end)
+				if not IsPlayerActive(Player) then return end
+				Load(PlayersMap[Player])
+				if Success ~= true then
+					local Frame = BeginMessage(7)
+					local InvocationOffset = Allocate(1)
+					buffer.writeu8(State.SendBuffer, InvocationOffset, InvocationIdentifier)
+					local SuccessOffset = Allocate(1)
+					buffer.writeu8(State.SendBuffer, SuccessOffset, 0)
+					EndMessage(Frame)
+					warn(`"GetInventoryFn" encountered an error, {Error}`)
+				else
+					SerdesFunctions.WriteFUNCTION_RETURN_GetInventoryFn(ReturnValue, InvocationIdentifier)
+				end
+				PlayersMap[Player] = Save()
+			end
+			task.spawn(function (): ()
+				local EventQueue = Queue.Reliable[7] or {}
+				Queue.Reliable[7] = nil
+				for Index, Arguments in EventQueue do
+					Events.Reliable[7](table.unpack(Arguments))
+				end
+			end)
+		end
+	},
+	GetClassesFn = {
+		On = function(Listener: (Player, nil) -> (any)): ()
+			Events.Reliable[8] = function(Player: Player, Value: nil, InvocationIdentifier: number): ()
+				local ReturnValue: any;
+				local Success, Error = pcall(function ()
+					ReturnValue = Listener(Player, Value)
+				end)
+				if not IsPlayerActive(Player) then return end
+				Load(PlayersMap[Player])
+				if Success ~= true then
+					local Frame = BeginMessage(8)
+					local InvocationOffset = Allocate(1)
+					buffer.writeu8(State.SendBuffer, InvocationOffset, InvocationIdentifier)
+					local SuccessOffset = Allocate(1)
+					buffer.writeu8(State.SendBuffer, SuccessOffset, 0)
+					EndMessage(Frame)
+					warn(`"GetClassesFn" encountered an error, {Error}`)
+				else
+					SerdesFunctions.WriteFUNCTION_RETURN_GetClassesFn(ReturnValue, InvocationIdentifier)
+				end
+				PlayersMap[Player] = Save()
+			end
+			task.spawn(function (): ()
+				local EventQueue = Queue.Reliable[8] or {}
+				Queue.Reliable[8] = nil
+				for Index, Arguments in EventQueue do
+					Events.Reliable[8](table.unpack(Arguments))
+				end
+			end)
+		end
 	},
 	Stats = GetMetrics,
 	Report = ReportMetrics,

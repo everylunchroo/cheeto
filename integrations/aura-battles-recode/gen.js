@@ -86,31 +86,21 @@ const INBOUND_DEFAULTS = { rate: [20, 40], maxBytes: 256 };
 // Player-instance array ELEMENTS are optional on purpose. A non-optional
 // Instance(Player) raises a deserialize error and drops the whole packet if a
 // listed player leaves mid-send; raw remotes used to deliver a nil hole.
+// Only the types the schemas still reference. The rest of the payloads ride as
+// `unknown`, which mirrors the live game's `Packet.Any` declarations exactly --
+// behaviour-preserving on purpose. `unknown` falls back to Roblox's own
+// serialization, so it gives up most of Cheeto's size win for those fields while
+// keeping every security guarantee (rate limits, caps, policies, decode bounds).
+// Tighten them into real structs one event at a time once this is proven live;
+// doing it during the migration would mean a signature bug and a transport bug
+// landing together with no way to tell them apart.
+//
+// Player-instance array ELEMENTS are optional on purpose. A non-optional
+// Instance(Player) raises a deserialize error and drops the whole packet if a
+// listed player leaves mid-send; raw remotes used to deliver a nil hole.
 const TYPES = {
-  1: `
-enum CellMode = { animate, damage, heal }
-struct RevengeData {
-    TargetName: string,
-    TargetPosition: vector,
-    Angle: f32,
-    TilePositions: vector[],
-    Altitude: f32,
-    Distance: f32,
-    Speed: f32,
-    LockLead: f32,
-    BombCount: f32,
-    BombWindow: f32,
-    FallTime: f32,
-    PlayerSpread: f32,
-    TileSpread: f32
-}
-`,
-  2: `
-struct Aura { AuraId: string, AuraName: string, FirstOwnerUserId: f64, ObtainedDate: f64, AmountOfTrades: u32 }
-struct CrateSlots { Slot1: string, Slot2: string, Slot3: string, Slot4: string, Slot5: string }
-struct CrateStock { RareCrate: CrateSlots, LegendaryCrate: CrateSlots, MythicalCrate: CrateSlots }
-struct CrateState { Stock: CrateStock, RefreshAt: f64 }
-`,
+  1: ``,
+  2: ``,
   3: `
 struct ClanPacket { ClanName: string, PlayerList: Instance(Player)?[] }
 map ClanListMap = { [string]: Instance(Player)?[] }
@@ -133,11 +123,17 @@ struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), S
 // CratesReady) and the whole Sec* channel -- SecHello is what establishes a
 // session, so gating it on having a session cannot work.
 const GROUPS = {
+  //> Territory and core combat.
   1: {
     events: {
-      //> Boot-time ready-ping: deliberately NO policy, it legitimately fires
-      //> before the character exists.
-      TerritoryCells: { c2s: null, s2c: "(f64, buffer?, CellMode?)", rate: [5, 10], raw: { Risk: "Low" } },
+      //> Server -> client board stream. Mode is a plain `string`, NOT the old
+      //> CellMode enum: the handler sends "cells", "animate", "damage", "heal" and
+      //> "clear", and the enum only ever listed three of those, so an enum here
+      //> silently dropped the clear and snapshot messages.
+      TerritoryCells: { s2c: "(f64, buffer, string)", raw: { Risk: "Low" } },
+      //> Boot-time ready-ping, no payload. Deliberately no policy and no auth: it
+      //> legitimately fires before the character or a session exists.
+      TerritoryReady: { c2s: null, rate: [2, 4], cooldown: 1, raw: { Risk: "Low" } },
       //> Held input, needs real headroom.
       PaintTerritory: {
         c2s: "boolean",
@@ -146,51 +142,52 @@ const GROUPS = {
         auth: "Session",
         raw: { Risk: "Normal" },
       },
-      RevengeStrikeFX: { s2c: "RevengeData" },
-      RollAura: { s2c: "string[]" },
+      RevengeStrikeFX: { s2c: "unknown" },
+      RollAura: { s2c: "unknown" },
       RegisterKill: { s2c: null },
       PowerGain: { s2c: "f64" },
-      //> Grants a class, so the handler's group/kill-cost checks are the real
-      //> gate; High only tells a policy how much to care.
+      //> Bidirectional: the client asks, the server confirms. The s2c side is
+      //> OPTIONAL because GameHandler sends `nil` to clear the equipped class --
+      //> a non-optional string would drop that packet and leave the UI stuck.
+      //> Also reached through Network:GetRemote by the 8 Purchase scripts.
       EquipClass: { c2s: "string", s2c: "string?", rate: [5, 10], auth: "Session", raw: { Risk: "High" } },
+      //> Killer is nil on a death with no killer, so optional.
       DeathOptions: { s2c: "Instance(Player)?" },
     },
     functions: {},
     channels: {},
   },
+
+  //> Economy, inventory and classes.
   2: {
     events: {
-      UpdateBalance: { s2c: "(f64, f64?)" },
-      UpdateInventory: { s2c: "(Aura[], string)" },
+      UpdateUI: { s2c: "unknown" },
+      //> TWO arguments. The Packet-era declaration named only one type, so the
+      //> equipped-aura name was silently dropped on the wire while the client
+      //> listener took `(NewInventory, Equipped)` -- Equipped was always nil.
+      UpdateInventory: { s2c: "(unknown, string?)" },
+      //> Same two-argument bug as UpdateInventory.
+      UpdateClasses: { s2c: "(unknown, string?)" },
       EquipAura: { c2s: "string", rate: [5, 10], auth: "Session", raw: { Risk: "High" } },
-      UpdateUI: { s2c: "(f64, f64, f64, f64)" },
-      //> "I am listening, send me the snapshot" -- mirrors the TerritoryCells
-      //> ready-ping. Without it a client that misses the join republish would
-      //> wait on the Crates channel forever, since a channel is push-only.
-      //> Cooldown is looser than the client's 2s re-ask so a retry is never eaten.
-      //> No policy: it is a boot-time ping, same as TerritoryCells.
-      CratesReady: { c2s: null, rate: [2, 4], cooldown: 1, raw: { Risk: "Low" } },
+      //> c2s is the ready-ping (no payload); s2c carries the crate state, which is
+      //> how the live game does it rather than through a state channel.
+      CratesReady: { c2s: null, s2c: "unknown", rate: [2, 4], cooldown: 1, raw: { Risk: "Low" } },
     },
     functions: {
       GetBalance: { data: null, ret: "f64", rate: [5, 10], auth: "Session", raw: { Risk: "Low" } },
-      GetInventory: { data: null, ret: "(Aura[]?, string?)", rate: [5, 10], auth: "Session", raw: { Risk: "Low" } },
+      GetInventory: { data: null, ret: "unknown", rate: [5, 10], auth: "Session", raw: { Risk: "Low" } },
+      GetClasses: { data: null, ret: "unknown", rate: [5, 10], auth: "Session", raw: { Risk: "Low" } },
     },
-    // Replaces the UpdateCrates broadcast AND the GetCrateInfo round-trip:
-    // late joiners read the snapshot locally instead of invoking the server.
-    channels: {
-      Crates: { scope: "Global", tickRate: 5, delta: true, data: "CrateState" },
-    },
+    channels: {},
   },
+
+  //> Clans. Every one of these is reached through Network:GetRemote from
+  //> ClanSystem / UIHandler, which is why they have to exist even though nothing
+  //> in RS.Packets mentions them.
   3: {
     events: {
       ClanDataPacket: { s2c: "ClanPacket" },
-      //> Kick/promote/etc, so it mutates another player's standing.
-      ClanAction: {
-        c2s: "(string, Instance(Player)?)",
-        rate: [5, 10],
-        auth: "Session",
-        raw: { Risk: "High" },
-      },
+      ClanAction: { c2s: "(string, Instance(Player)?)", rate: [5, 10], auth: "Session", raw: { Risk: "High" } },
       CreateClan: { c2s: "string", s2c: "string", rate: [2, 4], cooldown: 5, auth: "Session", raw: { Risk: "High" } },
       RequestClanJoin: { c2s: "string", rate: [2, 4], cooldown: 5, auth: "Session", raw: { Risk: "Normal" } },
       UpdateClanUI: { s2c: "string" },
@@ -209,25 +206,23 @@ const GROUPS = {
     },
     channels: {},
   },
-  // Admin/session traffic plus the anti-cheat channel. The Sec* events are
-  // marked Priority: Critical so a burst of gameplay traffic can never delay a
-  // heartbeat into the guard's timeout window -- that separation used to come
-  // from giving them their own module, which no longer fits in four.
+
+  //> Admin, session and the anti-cheat channel. The Sec* events carry
+  //> Priority: Critical so a burst of gameplay traffic can never delay a heartbeat
+  //> into the guard's timeout window and get a real player kicked.
   4: {
     events: {
       ServerMessage: { s2c: "string" },
       GlobalMessage: { s2c: "string" },
+      //> TWO arguments, and this one was a live bug: /unview sends
+      //> `(nil, "STOP")` and SpectateController listens for `(Target, Mode)`, but
+      //> the Packet-era declaration named a single type, so "STOP" never arrived
+      //> and Mode was always nil. Both optional -- Target is nil on a stop.
       Spectate: { s2c: "(Instance(Player)?, string?)" },
-      Track: { s2c: "Instance(Player)?[]" },
+      Track: { s2c: "unknown" },
+      //> Fired with no arguments and the listener takes none.
       Untrack: { s2c: null },
-      //> RequireCharacterState is enforced by the Constraints policy, which is a
-      //> superset of HasCharacter (what this used to declare).
-      //>
-      //> MaxDistance is deliberately NOT set. Policies run BEFORE the payload is
-      //> deserialised, so a policy cannot see the target it would measure against
-      //> -- any distance constraint declared here would be silently dead. The swap
-      //> tool's own handler already does the server-side radius check, which is the
-      //> only place with both the target and the authority to reject it.
+      //> Reached through Network:GetRemote by ServerScriptService.Tools.Swap.
       SwapRemote: {
         c2s: "Instance(Player)",
         rate: [5, 10],
@@ -239,22 +234,18 @@ const GROUPS = {
       TickSync: { c2s: null, s2c: "f64", unreliable: true, rate: [5, 10], raw: { Risk: "Low" } },
       //> Handshake must not be spammable: each one mints a new session. The 1s
       //> cooldown is looser than the client's 2s retry so a retry is never eaten.
+      //> No auth anywhere on this channel -- SecHello is what CREATES the session.
       SecHello: { c2s: null, priority: "Critical", rate: [2, 4], cooldown: 1 },
       SecChallenge: { s2c: "(string, string)", priority: "Critical" },
-      //> Heartbeat is every 3s and detections are rare; 512 bytes because the
-      //> signed fields are the largest thing a client sends (~300 bytes).
       SecReport: { c2s: "SecReportData", priority: "Critical", rate: [5, 10], maxBytes: 512 },
       SecControl: { s2c: "(string, f64)", priority: "Critical" },
 
       //> Honeypots. Nothing in the game calls these and nothing ever should.
       //> Cheeto puts no event names on the wire -- traffic is multiplexed by
-      //> WireId -- so the only way to find these is to read the generated client
-      //> module, which is exactly what someone writing an exploit does. A call
-      //> here is therefore proof of a fabricated packet, not a mistake, and the
-      //> runtime drops it before the payload is read and raises a violation.
-      //>
-      //> Named to look like the most attractive thing in the file. Kept in group 4
-      //> with the rest of the admin-shaped traffic.
+      //> WireId -- so the only way to find them is to read the generated client
+      //> module, which is exactly what writing an exploit involves. A call here is
+      //> proof of a fabricated packet: dropped before the payload is read, and
+      //> reported as a violation.
       AdminSetPower: { c2s: "f64", honeypot: true, rate: [2, 4], raw: { Risk: "Critical" } },
       AdminGrantCurrency: {
         c2s: "(Instance(Player), f64)",

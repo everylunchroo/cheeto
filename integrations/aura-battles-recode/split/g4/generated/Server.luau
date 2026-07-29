@@ -217,19 +217,11 @@ function SerdesFunctions.WriteEVENT_SpectateS2C(Value1: Player?, Value2: string?
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.WriteEVENT_TrackS2C(Value: { Player? }): ()
+function SerdesFunctions.WriteEVENT_TrackS2C(Value: any): ()
 	-- EVENT_TrackS2C (3)
 	local Frame = BeginMessage(3)
 	-- Value: TrackS2C
-	-- START ARRAY
-	WriteLength(#Value, 2)
-	for Index = 1, #Value do
-		local Item_1 = Value[Index]
-		-- Item_1: TrackS2C
-		-- Item_1: TrackS2C
-		table.insert(State.SendInstances, Item_1 or Null)
-	end
-	-- END ARRAY
+	table.insert(State.SendInstances, if Value == nil then Null else Value)
 	EndMessage(Frame)
 end
 
@@ -1108,7 +1100,7 @@ local Returns = table.freeze({
 		end,
 	},
 	TrackS2C = {
-		Fire = function(Player: Player, Value: { Player? }): ()
+		Fire = function(Player: Player, Value: any): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("TrackS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1119,7 +1111,7 @@ local Returns = table.freeze({
 			TrackEventSend("TrackS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: { Player? }): ()
+		FireAll = function(Value: any): ()
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1137,7 +1129,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: { Player? }): ()
+		FireList = function(List: {Player}, Value: any): ()
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1155,7 +1147,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: { Player? }): ()
+		FireExcept = function(Except: Player, Value: any): ()
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1176,7 +1168,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: { Player? }): ()
+		FireGroup = function(GroupName: string, Value: any): ()
 			Load()
 			if not BeforeSend("TrackS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)

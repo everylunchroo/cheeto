@@ -27,7 +27,8 @@ local IS_SERVER = RunService:IsServer()
 --<< GENERATED MANIFEST -- do not edit, run `node gen.js` >>
 local EVENTS = {
 	--> group 1
-	TerritoryCells = { Group = 1, C2S = true, S2C = true },
+	TerritoryCells = { Group = 1, S2C = true },
+	TerritoryReady = { Group = 1, C2S = true },
 	PaintTerritory = { Group = 1, C2S = true },
 	RevengeStrikeFX = { Group = 1, S2C = true },
 	RollAura = { Group = 1, S2C = true },
@@ -36,11 +37,11 @@ local EVENTS = {
 	EquipClass = { Group = 1, C2S = true, S2C = true },
 	DeathOptions = { Group = 1, S2C = true },
 	--> group 2
-	UpdateBalance = { Group = 2, S2C = true },
-	UpdateInventory = { Group = 2, S2C = true },
-	EquipAura = { Group = 2, C2S = true },
 	UpdateUI = { Group = 2, S2C = true },
-	CratesReady = { Group = 2, C2S = true },
+	UpdateInventory = { Group = 2, S2C = true },
+	UpdateClasses = { Group = 2, S2C = true },
+	EquipAura = { Group = 2, C2S = true },
+	CratesReady = { Group = 2, C2S = true, S2C = true },
 	--> group 3
 	ClanDataPacket = { Group = 3, S2C = true },
 	ClanAction = { Group = 3, C2S = true },
@@ -68,13 +69,12 @@ local EVENTS = {
 local FUNCTIONS = {
 	GetBalance = 2,
 	GetInventory = 2,
+	GetClasses = 2,
 	RequestClanData = 3,
 	GetClanList = 3,
 }
 
-local CHANNELS = {
-	Crates = 2,
-}
+local CHANNELS = {}
 --<< END GENERATED MANIFEST >>
 
 local NetworkFolder = ReplicatedStorage:WaitForChild("NetworkFolder")
@@ -255,6 +255,16 @@ local function Network_GetFunction(_, Name: string)
 
 	FunctionCache[Name] = Proxy
 	return Proxy
+end
+
+--> Lets a caller tell an event from a function without catching an error, which
+--> the Packets shim needs to pick the right adapter for a name.
+local function Network_IsFunction(_, Name: string): boolean
+	return FUNCTIONS[Name] ~= nil
+end
+
+local function Network_IsEvent(_, Name: string): boolean
+	return EVENTS[Name] ~= nil
 end
 
 --> State channels are read through the same accessor style so a plain
@@ -448,6 +458,8 @@ Network.GetRemote = Network_GetRemote
 Network.GetFunction = Network_GetFunction
 Network.GetChannel = Network_GetChannel
 Network.CreateConnection = Network_CreateConnection
+Network.IsFunction = Network_IsFunction
+Network.IsEvent = Network_IsEvent
 Network.RegisterPolicy = Network_RegisterPolicy
 Network.UseAuth = Network_UseAuth
 Network.Kill = Network_Kill

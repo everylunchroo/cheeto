@@ -68,7 +68,7 @@ event TrackS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: Instance(Player)?[]
+    Data: unknown
 }
 
 event UntrackS2C {
