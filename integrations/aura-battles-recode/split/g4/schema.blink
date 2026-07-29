@@ -6,6 +6,8 @@ option ProtocolVersion = 2
 option WriteValidations = false
 option EnableMicroProfiler = false
 option RemoteScope = "ABRNet4"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
 
 struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), Sig: string(0..96) }
 
