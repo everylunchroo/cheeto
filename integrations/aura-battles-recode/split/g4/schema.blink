@@ -9,6 +9,38 @@ option RemoteScope = "ABRNet4"
 option RuntimeOutput = "generated/Runtime.luau"
 option RuntimeRequire = "script.Parent.Runtime"
 
+-- Decode bombs. These bound how much work ONE packet can make the server do,
+-- independently of how large it is: a small payload can still describe a deeply
+-- nested or key-heavy structure. Set explicitly rather than left on defaults so
+-- the numbers are a stated decision, and sized off the real schemas with room to
+-- spare -- the deepest struct here nests 3, the widest map is one entry per
+-- player, and the longest string field is 160 bytes.
+option MaxPayloadDepth = 8
+option MaxTableKeys = 512
+option MaxPayloadStringBytes = 4096
+-- Left at the default on purpose: the inventory is an unbounded Aura[] and a
+-- player with a very large collection is legitimate, so a tight operation budget
+-- would reject real traffic.
+option MaxDecodeOperations = 100000
+
+-- Anti-replay. NOTE: both are inert for these events -- the window keys on a
+-- sequence number, and a sequence only reaches the wire when the sender attached
+-- a prediction id, which nothing here does. Stated so the next person does not
+-- read "configured" as "enforced". One-shot actions are bounded by
+-- CooldownSeconds instead, which the runtime does enforce by itself.
+option ReplayWindowSize = 128
+option ReplayStaleSeconds = 30
+
+option EnableHoneypots = true
+
+-- Client-side tamper probes. REPORT-ONLY: ClientShieldKick is false, so a hit
+-- raises a violation and scores abuse but never removes anybody. Turn kicking on
+-- only after the reports have been watched on a live server for a while -- a
+-- false positive here ejects a paying player.
+option EnableClientShield = true
+option ClientShieldKick = false
+option ClientShieldStrict = false
+
 struct SecReportData { Seq: u32, Kind: string(0..24), Payload: string(0..160), Sig: string(0..96) }
 
 event ServerMessageS2C {
@@ -52,7 +84,10 @@ event SwapRemoteC2S {
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
     MaxPacketBytes: 256,
-    Policy: "HasCharacter",
+    Policy: "Constraints",
+    Auth: "Session",
+    RequireCharacterState: "Alive",
+    Risk: High,
     Data: Instance(Player)
 }
 
@@ -62,7 +97,8 @@ event TickSyncC2S {
     Call: ManyAsync,
     RateLimitPerSecond: 5,
     RateLimitBurst: 10,
-    MaxPacketBytes: 256
+    MaxPacketBytes: 256,
+    Risk: Low
 }
 
 event TickSyncS2C {
@@ -108,5 +144,29 @@ event SecControlS2C {
     Call: ManyAsync,
     Priority: Critical,
     Data: (string, f64)
+}
+
+event AdminSetPowerC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Risk: Critical,
+    Data: f64
+}
+
+event AdminGrantCurrencyC2S {
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Risk: Critical,
+    Data: (Instance(Player), f64)
 }
 

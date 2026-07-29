@@ -20,6 +20,21 @@ local ControllerList = {}
 ]]
 local NetworkConnection = Network:CreateConnection()
 
+--[[
+	ClientShield: background probes that look for the fingerprints of a hooked
+	environment (replaced services, tampered metatables) and report what they find
+	to the server over the transport.
+
+	REPORT-ONLY. gen.js sets ClientShieldKick = false, so a hit raises a violation
+	and adds abuse score but never removes anybody -- a false positive here would
+	eject a real player. Watch the reports via Network:OnViolation on the server
+	before turning kicking on.
+
+	Started before the controllers so a client that tampers during controller boot
+	is still observed. It runs in its own spawned threads, so it never delays them.
+]]
+Network:StartClientShield()
+
 local ModuleList = Controllers:GetChildren()
 local LoadCount = 0
 

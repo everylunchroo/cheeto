@@ -4,14 +4,14 @@
 --   * ReelTemplate  - the container (Viewport/Strip/Marker/Diamonds/Fades/Flash/RaritySub)
 -- This script only clones those templates, fills per-aura content, and runs the
 -- decelerating spin + per-card ticks + winner reveal.
-local TweenService = game:GetService("TweenService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local ModuleScripts = ReplicatedStorage:WaitForChild("ModuleScripts")
-local Network = require(ModuleScripts:WaitForChild("Network"))
 local AuraIndex = require(ModuleScripts:WaitForChild("AuraIndex"))
+local Network = require(ModuleScripts:WaitForChild("Network"))
 
 local RollAura = Network:GetRemote("RollAura")
 local SetWindow = Network:GetBindable("SetWindow")
@@ -29,17 +29,22 @@ local SOUND_TICK = "rbxassetid://7148585764"
 local SOUND_REVEAL = "rbxassetid://10066947742"
 
 local RARITY = {
-	Common    = { Color3.fromRGB(154, 162, 176), Color3.fromRGB(92, 100, 114) },
-	Uncommon  = { Color3.fromRGB(96, 216, 132),  Color3.fromRGB(36, 118, 68) },
-	Rare      = { Color3.fromRGB(80, 152, 255),  Color3.fromRGB(28, 72, 168) },
-	Epic      = { Color3.fromRGB(182, 104, 248), Color3.fromRGB(94, 40, 152) },
-	Legendary = { Color3.fromRGB(255, 184, 54),  Color3.fromRGB(168, 102, 8) },
-	Mythical  = { Color3.fromRGB(255, 82, 98),   Color3.fromRGB(150, 26, 42) },
-	Insane    = { Color3.fromRGB(255, 74, 206),  Color3.fromRGB(150, 20, 122) },
+	Common = { Color3.fromRGB(154, 162, 176), Color3.fromRGB(92, 100, 114) },
+	Uncommon = { Color3.fromRGB(96, 216, 132), Color3.fromRGB(36, 118, 68) },
+	Rare = { Color3.fromRGB(80, 152, 255), Color3.fromRGB(28, 72, 168) },
+	Epic = { Color3.fromRGB(182, 104, 248), Color3.fromRGB(94, 40, 152) },
+	Legendary = { Color3.fromRGB(255, 184, 54), Color3.fromRGB(168, 102, 8) },
+	Mythical = { Color3.fromRGB(255, 82, 98), Color3.fromRGB(150, 26, 42) },
+	Insane = { Color3.fromRGB(255, 74, 206), Color3.fromRGB(150, 20, 122) },
 }
 local REVEAL_PITCH = {
-	Common = 1.06, Uncommon = 1.03, Rare = 1.0, Epic = 0.96,
-	Legendary = 0.92, Mythical = 0.88, Insane = 0.84,
+	Common = 1.06,
+	Uncommon = 1.03,
+	Rare = 1.0,
+	Epic = 0.96,
+	Legendary = 0.92,
+	Mythical = 0.88,
+	Insane = 0.84,
 }
 local function rarityOf(name)
 	local d = AuraIndex.Data[name]
@@ -51,7 +56,9 @@ end
 
 local POOL = {}
 for name in pairs(AuraIndex.Data) do
-	if name ~= "Default" then POOL[#POOL + 1] = name end
+	if name ~= "Default" then
+		POOL[#POOL + 1] = name
+	end
 end
 
 local function playSound(id, volume, speed)
@@ -61,8 +68,14 @@ local function playSound(id, volume, speed)
 	s.PlaybackSpeed = speed or 1
 	s.Parent = SoundService
 	s:Play()
-	s.Ended:Once(function() s:Destroy() end)
-	task.delay(5, function() if s.Parent then s:Destroy() end end)
+	s.Ended:Once(function()
+		s:Destroy()
+	end)
+	task.delay(5, function()
+		if s.Parent then
+			s:Destroy()
+		end
+	end)
 end
 
 -- recolour a cloned CardTemplate for its aura and place it on the strip
@@ -74,13 +87,21 @@ local function styleCard(card, name, index)
 	card.Position = UDim2.new(0, (index - 1) * PITCH + CARD_W / 2, 0.5, 0)
 	card.BackgroundColor3 = cols[1]
 	local grad = card:FindFirstChildOfClass("UIGradient")
-	if grad then grad.Color = ColorSequence.new(cols[1], cols[2]) end
+	if grad then
+		grad.Color = ColorSequence.new(cols[1], cols[2])
+	end
 	local stroke = card:FindFirstChildOfClass("UIStroke")
-	if stroke then stroke.Color = cols[1] end
+	if stroke then
+		stroke.Color = cols[1]
+	end
 	local bar = card:FindFirstChild("Bar")
-	if bar then bar.BackgroundColor3 = cols[1] end
+	if bar then
+		bar.BackgroundColor3 = cols[1]
+	end
 	local label = card:FindFirstChild("Label")
-	if label then label.Text = name end
+	if label then
+		label.Text = name
+	end
 	card.Visible = true
 end
 
@@ -144,19 +165,27 @@ local function runRoll(DataTable)
 		end
 	end)
 
-	local tween = TweenService:Create(strip,
+	local tween = TweenService:Create(
+		strip,
 		TweenInfo.new(SPIN_TIME, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-		{ Position = UDim2.new(0, endX, 0.5, 0) })
+		{ Position = UDim2.new(0, endX, 0.5, 0) }
+	)
 	tween:Play()
 	tween.Completed:Wait()
 	conn:Disconnect()
 
 	-- reveal
 	local winCard = cards[WINNER]
-	TweenService:Create(winCard, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Size = UDim2.fromOffset(CARD_W * 1.18, CARD_W * 1.18) }):Play()
+	TweenService:Create(
+		winCard,
+		TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Size = UDim2.fromOffset(CARD_W * 1.18, CARD_W * 1.18) }
+	):Play()
 	local ws = winCard:FindFirstChildOfClass("UIStroke")
-	if ws then ws.Thickness = 5; ws.Transparency = 0 end
+	if ws then
+		ws.Thickness = 5
+		ws.Transparency = 0
+	end
 
 	local flash = root.Flash
 	flash.BackgroundColor3 = cols[1]
@@ -175,7 +204,9 @@ local function runRoll(DataTable)
 		big.Font = Enum.Font.GothamBlack
 		big.TextColor3 = Color3.new(1, 1, 1)
 		big.Text = winnerName
-		local st = Instance.new("UIStroke"); st.Thickness = 3; st.Parent = big
+		local st = Instance.new("UIStroke")
+		st.Thickness = 3
+		st.Parent = big
 	end
 	big.AnchorPoint = Vector2.new(0.5, 0.5)
 	big.Position = UDim2.new(0.5, 0, 0.5, -VIEW_H / 2 - 66)
@@ -187,8 +218,11 @@ local function runRoll(DataTable)
 	big.Parent = root
 	local finalSize = big.Size
 	big.Size = UDim2.fromScale(finalSize.X.Scale * 0.6, finalSize.Y.Scale * 0.6)
-	TweenService:Create(big, TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Size = finalSize, TextTransparency = 0 }):Play()
+	TweenService:Create(
+		big,
+		TweenInfo.new(0.38, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Size = finalSize, TextTransparency = 0 }
+	):Play()
 
 	local sub = root.RaritySub
 	sub.Text = string.upper(rarityOf(winnerName))
@@ -200,7 +234,9 @@ local function runRoll(DataTable)
 	SetWindow:Fire("Auto")
 	for _, d in root:GetDescendants() do
 		if d:IsA("GuiObject") then
-			pcall(function() TweenService:Create(d, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play() end)
+			pcall(function()
+				TweenService:Create(d, TweenInfo.new(0.35), { BackgroundTransparency = 1 }):Play()
+			end)
 			if d:IsA("TextLabel") then
 				TweenService:Create(d, TweenInfo.new(0.35), { TextTransparency = 1 }):Play()
 			end
@@ -214,7 +250,9 @@ local function runRoll(DataTable)
 end
 
 RollAura.OnClientEvent:Connect(function(DataTable)
-	if type(DataTable) ~= "table" or #DataTable == 0 then return end
+	if type(DataTable) ~= "table" or #DataTable == 0 then
+		return
+	end
 	table.insert(queue, DataTable)
 	if not rolling then
 		task.spawn(function()

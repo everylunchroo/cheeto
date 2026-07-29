@@ -39,9 +39,9 @@ local RuntimeConfig = {
 	ReplayWindowSize = 128,
 	ReplayStaleSeconds = 30,
 	MaxDecodeOperations = 100000,
-	MaxPayloadDepth = 16,
-	MaxPayloadStringBytes = 8192,
-	MaxTableKeys = 2048,
+	MaxPayloadDepth = 8,
+	MaxPayloadStringBytes = 4096,
+	MaxTableKeys = 512,
 	ExposeMetrics = true,
 	EnableMiddleware = true,
 	EnablePrediction = true,
@@ -61,7 +61,7 @@ local RuntimeConfig = {
 	CaptureLimit = 1024,
 	EnableInspector = false,
 	EnableReplicationAdapters = true,
-	EnableClientShield = false,
+	EnableClientShield = true,
 	ClientShieldStrict = false,
 	ClientShieldKick = false,
 	ClientShieldKickMessage = "Security check failed.",
@@ -74,13 +74,14 @@ local RuntimeConfig = {
 	RemoteDecoyCount = 0,
 }
 local CHEETO_RUNTIME = require(script.Parent.Runtime)(RuntimeConfig, BASE_EVENT_NAME)
-local CHEETO_REQUIRED = { "AckPrediction", "AddToGroup", "Allocate", "BeforeSend", "BeginMessage", "BeginPrediction", "BeginReadMessage", "CAPABILITY_HANDSHAKE_INDEX", "CLIENT_SHIELD_INDEX", "CancelInvocations", "CheckAuth", "CheckPolicy", "CheckRateLimit", "ClearInvocation", "Configure", "CreateQueue", "DefineStateChannel", "DropPacket", "EndMessage", "EndReadMessage", "Events", "Frame", "GetGroupPlayers", "GetInterestDistancePlayers", "GetInterestZonePlayers", "GetMetrics", "InstancePayload", "InvocationErrorMessage", "Invoke", "IsPlayerActive", "Load", "Null", "PREDICTION_ACK_INDEX", "Players", "PlayersMap", "Pop", "ProfileBegin", "ProfileEnd", "Push", "Queue", "Read", "ReadBit", "ReadClientShieldPayload", "ReadLength", "ReadPredictionAckPayload", "ReadSignedVarint", "ReadStringValue", "ReadVarint", "RecieveBuffer", "RecoverMessage", "RegisterInvocation", "RegisterStateFlusher", "Reliable", "RemoveFromGroup", "ReportMetrics", "RollbackPrediction", "RunHooks", "RunService", "RuntimeState", "RuntimeSupport", "SERVER_PEER_KEY", "Save", "SendBuffer", "SendInstances", "SendOffset", "SetGroup", "SetInterestPosition", "SetInterestZone", "StartMetricsReporter", "State", "StepReplication", "Tombstone", "TrackEventReceive", "TrackEventSend", "TrackSend", "TransportError", "Unreliable", "Use", "UseAuth", "UseBitPacking", "UseVarints", "ValidateIncoming", "WriteBit", "WriteLength", "WritePredictionAckPayload", "WriteSignedVarint", "WriteStringValue", "WriteVarint" }
+local CHEETO_REQUIRED = { "AckPrediction", "AddToGroup", "Allocate", "AwaitInvocation", "BeforeSend", "BeginMessage", "BeginPrediction", "BeginReadMessage", "CAPABILITY_HANDSHAKE_INDEX", "CLIENT_SHIELD_INDEX", "CancelInvocations", "CheckAuth", "CheckPolicy", "CheckRateLimit", "ClearInvocation", "Configure", "CreateQueue", "DefineStateChannel", "DropPacket", "EndMessage", "EndReadMessage", "Events", "Frame", "GetGroupPlayers", "GetInterestDistancePlayers", "GetInterestZonePlayers", "GetMetrics", "InstancePayload", "InvocationErrorMessage", "Invoke", "IsPlayerActive", "Load", "Null", "PREDICTION_ACK_INDEX", "Players", "PlayersMap", "Pop", "ProfileBegin", "ProfileEnd", "Push", "Queue", "Read", "ReadBit", "ReadClientShieldPayload", "ReadLength", "ReadPredictionAckPayload", "ReadSignedVarint", "ReadStringValue", "ReadVarint", "RecieveBuffer", "RecoverMessage", "RegisterInvocation", "RegisterStateFlusher", "Reliable", "RemoveFromGroup", "ReportMetrics", "ResumeInvocation", "RollbackPrediction", "RunHooks", "RunService", "RuntimeState", "RuntimeSupport", "SERVER_PEER_KEY", "Save", "SendBuffer", "SendInstances", "SendOffset", "SetGroup", "SetInterestPosition", "SetInterestZone", "StartMetricsReporter", "State", "StepReplication", "Tombstone", "TrackEventReceive", "TrackEventSend", "TrackSend", "TransportError", "Unreliable", "Use", "UseAuth", "UseBitPacking", "UseVarints", "ValidateIncoming", "WriteBit", "WriteLength", "WritePredictionAckPayload", "WriteSignedVarint", "WriteStringValue", "WriteVarint" }
 for _, Name in CHEETO_REQUIRED do
 	if CHEETO_RUNTIME[Name] == nil then error("[Cheeto]: runtime module is missing " .. Name .. "; regenerate it.") end
 end
 local AckPrediction = CHEETO_RUNTIME.AckPrediction
 local AddToGroup = CHEETO_RUNTIME.AddToGroup
 local Allocate = CHEETO_RUNTIME.Allocate
+local AwaitInvocation = CHEETO_RUNTIME.AwaitInvocation
 local BeforeSend = CHEETO_RUNTIME.BeforeSend
 local BeginMessage = CHEETO_RUNTIME.BeginMessage
 local BeginPrediction = CHEETO_RUNTIME.BeginPrediction
@@ -133,6 +134,7 @@ local RegisterStateFlusher = CHEETO_RUNTIME.RegisterStateFlusher
 local Reliable = CHEETO_RUNTIME.Reliable
 local RemoveFromGroup = CHEETO_RUNTIME.RemoveFromGroup
 local ReportMetrics = CHEETO_RUNTIME.ReportMetrics
+local ResumeInvocation = CHEETO_RUNTIME.ResumeInvocation
 local RollbackPrediction = CHEETO_RUNTIME.RollbackPrediction
 local RunHooks = CHEETO_RUNTIME.RunHooks
 local RunService = CHEETO_RUNTIME.RunService
@@ -176,6 +178,10 @@ Events.Reliable[6] = {}
 Queue.Reliable[6] = table.create(256)
 Events.Reliable[8] = {}
 Queue.Reliable[8] = table.create(256)
+Events.Reliable[10] = {}
+Queue.Reliable[10] = table.create(256)
+Events.Reliable[11] = {}
+Queue.Reliable[11] = table.create(256)
 export type SecReportData = { Seq: number, Kind: string, Payload: string, Sig: string }
 function SerdesFunctions.WriteEVENT_ServerMessageS2C(Value: string): ()
 	-- EVENT_ServerMessageS2C (0)
@@ -304,6 +310,26 @@ function SerdesFunctions.WriteEVENT_SecControlS2C(Value1: string, Value2: number
 	local OFFSET_0 = Allocate(8)
 	buffer.writef64(State.SendBuffer, OFFSET_0, Value2)
 	EndMessage(Frame)
+end
+
+function SerdesFunctions.ReadEVENT_AdminSetPowerC2S(): (number)
+	-- Value: AdminSetPowerC2S
+	local OFFSET_0 = Read(8)
+	local Value = buffer.readf64(State.RecieveBuffer, OFFSET_0)
+	return Value
+end
+
+function SerdesFunctions.ReadEVENT_AdminGrantCurrencyC2S(): (Player, number)
+	-- Value: AdminGrantCurrencyC2S
+	-- Value1: AdminGrantCurrencyC2S
+	State.RecieveInstanceCursor += 1
+	local Value1 = State.RecieveInstances[State.RecieveInstanceCursor]
+	if typeof(Value1) ~= "Instance" then error(`Expected an Instance, got {typeof(Value1)} instead.`) end
+	if not Value1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value1.ClassName}" instead.`) end
+	-- Value2: AdminGrantCurrencyC2S
+	local OFFSET_0 = Read(8)
+	local Value2 = buffer.readf64(State.RecieveBuffer, OFFSET_0)
+	return Value1, Value2
 end
 
 if not RunService:IsRunning() then
@@ -489,6 +515,12 @@ if not RunService:IsRunning() then
 		FireExcept = NOOP,
 		FireGroup = NOOP
 	},
+	AdminSetPowerC2S = {
+		On = NOOP
+	},
+	AdminGrantCurrencyC2S = {
+		On = NOOP
+	},
 	})
 	return Returns :: CHEETO_EVENTS_SYMBOL
 end
@@ -513,9 +545,8 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
-		coroutine.close(SerdesThread)
+		SerdesThread = nil
 	end
-	SerdesThread = coroutine.running()
 	local ReadGuard = Size + 8
 	while Frame.At() < Size do
 		ReadGuard -= 1
@@ -545,7 +576,8 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "SwapRemoteC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "SwapRemoteC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "SwapRemoteC2S", "Reliable", "HasCharacter", nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckAuth("Session", { Name = "SwapRemoteC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "AuthRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "SwapRemoteC2S", "Reliable", "Constraints", nil, { Risk = "High", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = "Alive", RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_SwapRemoteC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
@@ -648,6 +680,80 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 					table.insert(Queue.Reliable[8], {Player, Value} :: {any})
 				end
 			end
+		elseif Index == 10 then
+			local EventStart = Frame.At()
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
+			if RuntimeConfig.EnableHoneypots then DropPacket(Player, "Reliable", "Honeypot", Size) RecoverMessage() continue end
+			if not CheckRateLimit(Player, "AdminSetPowerC2S", 2, 4) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "AdminSetPowerC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "AdminSetPowerC2S", "Reliable", nil, nil, { Risk = "Critical", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_AdminSetPowerC2S)
+			if Success ~= true then
+				DropPacket(Player, "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "AdminSetPowerC2S", Source = Player, Channel = "Reliable", Error = Value })
+				if Frame.HasPredictionId() then
+					Load(PlayersMap[Player])
+					WritePredictionAckPayload("AdminSetPowerC2S", false, "MalformedPacket")
+					PlayersMap[Player] = Save()
+				end
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("AdminSetPowerC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("AdminSetPowerC2S", "Reliable", Frame.At() - EventStart, Player, table.pack(Value))
+			if Frame.HasPredictionId() then
+				Load(PlayersMap[Player])
+				WritePredictionAckPayload("AdminSetPowerC2S", true, nil)
+				PlayersMap[Player] = Save()
+			end
+			if #Events.Reliable[10] > 0 then
+				for _, Listener in Events.Reliable[10] do
+					task.spawn(Listener, Player, Value)
+				end
+			else
+				if #Queue.Reliable[10] >= 256 then
+					DropPacket(Player, "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[10], {Player, Value} :: {any})
+				end
+			end
+		elseif Index == 11 then
+			local EventStart = Frame.At()
+			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
+			if RuntimeConfig.EnableHoneypots then DropPacket(Player, "Reliable", "Honeypot", Size) RecoverMessage() continue end
+			if not CheckRateLimit(Player, "AdminGrantCurrencyC2S", 2, 4) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "AdminGrantCurrencyC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy(Player, "AdminGrantCurrencyC2S", "Reliable", nil, nil, { Risk = "Critical", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value1, Value2 = pcall(SerdesFunctions.ReadEVENT_AdminGrantCurrencyC2S)
+			if Success ~= true then
+				DropPacket(Player, "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "AdminGrantCurrencyC2S", Source = Player, Channel = "Reliable", Error = Value1 })
+				if Frame.HasPredictionId() then
+					Load(PlayersMap[Player])
+					WritePredictionAckPayload("AdminGrantCurrencyC2S", false, "MalformedPacket")
+					PlayersMap[Player] = Save()
+				end
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("AdminGrantCurrencyC2S", Player, "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
+			TrackEventReceive("AdminGrantCurrencyC2S", "Reliable", Frame.At() - EventStart, Player, table.pack(Value1, Value2))
+			if Frame.HasPredictionId() then
+				Load(PlayersMap[Player])
+				WritePredictionAckPayload("AdminGrantCurrencyC2S", true, nil)
+				PlayersMap[Player] = Save()
+			end
+			if #Events.Reliable[11] > 0 then
+				for _, Listener in Events.Reliable[11] do
+					task.spawn(Listener, Player, Value1, Value2)
+				end
+			else
+				if #Queue.Reliable[11] >= 256 then
+					DropPacket(Player, "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[11], {Player, Value1, Value2} :: {any})
+				end
+			end
 		end
 		EndReadMessage()
 		ProfileEnd()
@@ -663,9 +769,8 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
-		coroutine.close(SerdesThread)
+		SerdesThread = nil
 	end
-	SerdesThread = coroutine.running()
 	local ReadGuard = Size + 8
 	while Frame.At() < Size do
 		ReadGuard -= 1
@@ -695,7 +800,7 @@ local function ProcessUnreliablePacket(Player: Player, Buffer: buffer, Instances
 			if Size > 256 then DropPacket(Player, "Unreliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "TickSyncC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "TickSyncC2S", Source = Player, Channel = "Unreliable", Size = Size }) then DropPacket(Player, "Unreliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "TickSyncC2S", "Unreliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy(Player, "TickSyncC2S", "Unreliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_TickSyncC2S)
 			if Success ~= true then
 				DropPacket(Player, "Unreliable", "MalformedPacket", Size)
@@ -1518,6 +1623,40 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
+	},
+	AdminSetPowerC2S = {
+		On = function(Listener: (Player: Player, Value: number) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("AdminSetPowerC2S", Listener)
+			table.insert(Events.Reliable[10], Listener)
+			for Index, Arguments in Queue.Reliable[10] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[10] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[10], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[10], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
+	AdminGrantCurrencyC2S = {
+		On = function(Listener: (Player: Player, Value1: Player, Value2: number) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("AdminGrantCurrencyC2S", Listener)
+			table.insert(Events.Reliable[11], Listener)
+			for Index, Arguments in Queue.Reliable[11] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[11] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[11], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[11], Index)
+				end
+				ReleaseListener()
+			end
+		end
 	},
 	Stats = GetMetrics,
 	Report = ReportMetrics,

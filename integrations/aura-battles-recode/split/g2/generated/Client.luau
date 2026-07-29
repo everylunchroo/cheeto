@@ -39,9 +39,9 @@ local RuntimeConfig = {
 	ReplayWindowSize = 128,
 	ReplayStaleSeconds = 30,
 	MaxDecodeOperations = 100000,
-	MaxPayloadDepth = 16,
-	MaxPayloadStringBytes = 8192,
-	MaxTableKeys = 2048,
+	MaxPayloadDepth = 8,
+	MaxPayloadStringBytes = 4096,
+	MaxTableKeys = 512,
 	ExposeMetrics = true,
 	EnableMiddleware = true,
 	EnablePrediction = true,
@@ -61,7 +61,7 @@ local RuntimeConfig = {
 	CaptureLimit = 1024,
 	EnableInspector = false,
 	EnableReplicationAdapters = true,
-	EnableClientShield = false,
+	EnableClientShield = true,
 	ClientShieldStrict = false,
 	ClientShieldKick = false,
 	ClientShieldKickMessage = "Security check failed.",
@@ -74,13 +74,14 @@ local RuntimeConfig = {
 	RemoteDecoyCount = 0,
 }
 local CHEETO_RUNTIME = require(script.Parent.RuntimeClient)(RuntimeConfig, BASE_EVENT_NAME)
-local CHEETO_REQUIRED = { "AckPrediction", "AddToGroup", "Allocate", "BeforeSend", "BeginMessage", "BeginPrediction", "BeginReadMessage", "CAPABILITY_HANDSHAKE_INDEX", "CLIENT_SHIELD_INDEX", "CancelInvocations", "CheckAuth", "CheckPolicy", "CheckRateLimit", "ClearInvocation", "Configure", "CreateQueue", "DefineStateChannel", "DropPacket", "EndMessage", "EndReadMessage", "Events", "Frame", "GetGroupPlayers", "GetInterestDistancePlayers", "GetInterestZonePlayers", "GetMetrics", "InstancePayload", "InvocationErrorMessage", "Invoke", "IsPlayerActive", "Load", "Null", "PREDICTION_ACK_INDEX", "Pop", "ProfileBegin", "ProfileEnd", "Push", "Queue", "Read", "ReadBit", "ReadClientShieldPayload", "ReadLength", "ReadPredictionAckPayload", "ReadSignedVarint", "ReadStringValue", "ReadVarint", "RecieveBuffer", "RecoverMessage", "RegisterInvocation", "RegisterStateFlusher", "Reliable", "RemoveFromGroup", "ReportMetrics", "RollbackPrediction", "RunHooks", "RunService", "RuntimeState", "RuntimeSupport", "SERVER_PEER_KEY", "Save", "SendBuffer", "SendInstances", "SendOffset", "SetGroup", "SetInterestPosition", "SetInterestZone", "StartMetricsReporter", "State", "StepReplication", "Tombstone", "TrackEventReceive", "TrackEventSend", "TrackSend", "TransportError", "Unreliable", "Use", "UseAuth", "UseBitPacking", "UseVarints", "ValidateIncoming", "WriteBit", "WriteLength", "WritePredictionAckPayload", "WriteSignedVarint", "WriteStringValue", "WriteVarint" }
+local CHEETO_REQUIRED = { "AckPrediction", "AddToGroup", "Allocate", "AwaitInvocation", "BeforeSend", "BeginMessage", "BeginPrediction", "BeginReadMessage", "CAPABILITY_HANDSHAKE_INDEX", "CLIENT_SHIELD_INDEX", "CancelInvocations", "CheckAuth", "CheckPolicy", "CheckRateLimit", "ClearInvocation", "Configure", "CreateQueue", "DefineStateChannel", "DropPacket", "EndMessage", "EndReadMessage", "Events", "Frame", "GetGroupPlayers", "GetInterestDistancePlayers", "GetInterestZonePlayers", "GetMetrics", "InstancePayload", "InvocationErrorMessage", "Invoke", "IsPlayerActive", "Load", "Null", "PREDICTION_ACK_INDEX", "Pop", "ProfileBegin", "ProfileEnd", "Push", "Queue", "Read", "ReadBit", "ReadClientShieldPayload", "ReadLength", "ReadPredictionAckPayload", "ReadSignedVarint", "ReadStringValue", "ReadVarint", "RecieveBuffer", "RecoverMessage", "RegisterInvocation", "RegisterStateFlusher", "Reliable", "RemoveFromGroup", "ReportMetrics", "ResumeInvocation", "RollbackPrediction", "RunHooks", "RunService", "RuntimeState", "RuntimeSupport", "SERVER_PEER_KEY", "Save", "SendBuffer", "SendInstances", "SendOffset", "SetGroup", "SetInterestPosition", "SetInterestZone", "StartMetricsReporter", "State", "StepReplication", "Tombstone", "TrackEventReceive", "TrackEventSend", "TrackSend", "TransportError", "Unreliable", "Use", "UseAuth", "UseBitPacking", "UseVarints", "ValidateIncoming", "WriteBit", "WriteLength", "WritePredictionAckPayload", "WriteSignedVarint", "WriteStringValue", "WriteVarint" }
 for _, Name in CHEETO_REQUIRED do
 	if CHEETO_RUNTIME[Name] == nil then error("[Cheeto]: runtime module is missing " .. Name .. "; regenerate it.") end
 end
 local AckPrediction = CHEETO_RUNTIME.AckPrediction
 local AddToGroup = CHEETO_RUNTIME.AddToGroup
 local Allocate = CHEETO_RUNTIME.Allocate
+local AwaitInvocation = CHEETO_RUNTIME.AwaitInvocation
 local BeforeSend = CHEETO_RUNTIME.BeforeSend
 local BeginMessage = CHEETO_RUNTIME.BeginMessage
 local BeginPrediction = CHEETO_RUNTIME.BeginPrediction
@@ -131,6 +132,7 @@ local RegisterStateFlusher = CHEETO_RUNTIME.RegisterStateFlusher
 local Reliable = CHEETO_RUNTIME.Reliable
 local RemoveFromGroup = CHEETO_RUNTIME.RemoveFromGroup
 local ReportMetrics = CHEETO_RUNTIME.ReportMetrics
+local ResumeInvocation = CHEETO_RUNTIME.ResumeInvocation
 local RollbackPrediction = CHEETO_RUNTIME.RollbackPrediction
 local RunHooks = CHEETO_RUNTIME.RunHooks
 local RunService = CHEETO_RUNTIME.RunService
@@ -604,9 +606,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
-		coroutine.close(SerdesThread)
+		SerdesThread = nil
 	end
-	SerdesThread = coroutine.running()
 	local ReadGuard = Size + 8
 	while Frame.At() < Size do
 		ReadGuard -= 1
@@ -711,7 +712,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit("Server", "GetBalanceFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetBalanceFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy("Server", "GetBalanceFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckAuth("Session", { Name = "GetBalanceFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy("Server", "GetBalanceFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue = pcall(function ()
 					return SerdesFunctions.ReadFUNCTION_RETURN_GetBalanceFn()
@@ -720,14 +722,15 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			TrackEventReceive("GetBalanceFn", "Reliable", Frame.At() - EventStart, "Server", table.pack(ReturnValue))
 			local Invocation = ClearInvocation(InvocationIdentifier)
 			if Invocation ~= nil then
-				task.spawn(Invocation.Thread, Success, ReturnValue)
+				ResumeInvocation(Invocation, Success, ReturnValue)
 			end
 		elseif Index == 6 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit("Server", "GetInventoryFn", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetInventoryFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy("Server", "GetInventoryFn", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckAuth("Session", { Name = "GetInventoryFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy("Server", "GetInventoryFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue1, ReturnValue2 = pcall(function ()
 					return SerdesFunctions.ReadFUNCTION_RETURN_GetInventoryFn()
@@ -736,7 +739,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			TrackEventReceive("GetInventoryFn", "Reliable", Frame.At() - EventStart, "Server", table.pack(ReturnValue1, ReturnValue2))
 			local Invocation = ClearInvocation(InvocationIdentifier)
 			if Invocation ~= nil then
-				task.spawn(Invocation.Thread, Success, ReturnValue1, ReturnValue2)
+				ResumeInvocation(Invocation, Success, ReturnValue1, ReturnValue2)
 			end
 		elseif Index == 7 then
 			local EventStart = Frame.At()
@@ -792,9 +795,8 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
-		coroutine.close(SerdesThread)
+		SerdesThread = nil
 	end
-	SerdesThread = coroutine.running()
 	local ReadGuard = Size + 8
 	while Frame.At() < Size do
 		ReadGuard -= 1
@@ -943,11 +945,11 @@ local Returns = table.freeze({
 	GetBalanceFn = {
 		Invoke = function(Value: nil): (number)
 			local InvocationIdentifier = Invoke()
-			RegisterInvocation(InvocationIdentifier, coroutine.running(), "GetBalanceFn", 256, 0)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteFUNCTION_DATA_GetBalanceFn(Value, InvocationIdentifier)
 			TrackEventSend("GetBalanceFn", "Reliable", Frame.Cursor() - PreviousCursor, nil, table.pack(Value))
-			local Success, ReturnValue: number = coroutine.yield()
+			RegisterInvocation(InvocationIdentifier, coroutine.running(), "GetBalanceFn", 256, 0)
+			local Success, ReturnValue: number = AwaitInvocation(InvocationIdentifier)
 			if Success ~= true then
 				error(InvocationErrorMessage("There was an exception while processing \"GetBalanceFn\".", ReturnValue))
 			end
@@ -957,11 +959,11 @@ local Returns = table.freeze({
 	GetInventoryFn = {
 		Invoke = function(Value: nil): ({ { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, string?)
 			local InvocationIdentifier = Invoke()
-			RegisterInvocation(InvocationIdentifier, coroutine.running(), "GetInventoryFn", 256, 0)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteFUNCTION_DATA_GetInventoryFn(Value, InvocationIdentifier)
 			TrackEventSend("GetInventoryFn", "Reliable", Frame.Cursor() - PreviousCursor, nil, table.pack(Value))
-			local Success, ReturnValue1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, ReturnValue2: string? = coroutine.yield()
+			RegisterInvocation(InvocationIdentifier, coroutine.running(), "GetInventoryFn", 256, 0)
+			local Success, ReturnValue1: { { AuraId: string, AuraName: string, FirstOwnerUserId: number, ObtainedDate: number, AmountOfTrades: number } }?, ReturnValue2: string? = AwaitInvocation(InvocationIdentifier)
 			if Success ~= true then
 				error(InvocationErrorMessage("There was an exception while processing \"GetInventoryFn\".", ReturnValue1, ReturnValue2))
 			end

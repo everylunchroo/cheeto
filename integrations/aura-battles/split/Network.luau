@@ -17,23 +17,46 @@
 	instance-backed behaviour (bindables are same-side, not remotes).
 ]]
 
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local IS_SERVER = RunService:IsServer()
 
 -- remote name -> split module group. Keep in sync with integrations/aura-battles/split.
 local EVENT_GROUP = {
-	PaintTerritory = 1, MinimapData = 1, RevengeStrikeFX = 1, RollAura = 1, RegisterKill = 1, PowerGain = 1,
-	UpdateCrates = 2, UpdateBalance = 2, ClanDataPacket = 2, ClanAction = 2, GetConfirmation = 2, DeathOptions = 2,
-	EquipClass = 3, UpdateInventory = 3, EquipAura = 3, UpdateUI = 3, CreateClan = 3, RequestClanJoin = 3, UpdateClanUI = 3,
+	PaintTerritory = 1,
+	MinimapData = 1,
+	RevengeStrikeFX = 1,
+	RollAura = 1,
+	RegisterKill = 1,
+	PowerGain = 1,
+	UpdateCrates = 2,
+	UpdateBalance = 2,
+	ClanDataPacket = 2,
+	ClanAction = 2,
+	GetConfirmation = 2,
+	DeathOptions = 2,
+	EquipClass = 3,
+	UpdateInventory = 3,
+	EquipAura = 3,
+	UpdateUI = 3,
+	CreateClan = 3,
+	RequestClanJoin = 3,
+	UpdateClanUI = 3,
 	-- group 4: retired direct-instance remotes (adminRemotes / ClassRemotes)
-	ServerMessage = 4, GlobalMessage = 4, Spectate = 4, Track = 4, Untrack = 4, SwapRemote = 4,
+	ServerMessage = 4,
+	GlobalMessage = 4,
+	Spectate = 4,
+	Track = 4,
+	Untrack = 4,
+	SwapRemote = 4,
 	TickSync = 4, -- unreliable clock sync
 }
 local FUNCTION_GROUP = {
-	GetCrateInfo = 1, GetBalance = 1,
-	RequestClanData = 2, GetInventory = 2,
+	GetCrateInfo = 1,
+	GetBalance = 1,
+	RequestClanData = 2,
+	GetInventory = 2,
 	GetClanList = 3,
 }
 
@@ -68,7 +91,9 @@ local function makeConnection(disconnect)
 		Connected = true,
 		Disconnect = function(self)
 			self.Connected = false
-			if disconnect then disconnect() end
+			if disconnect then
+				disconnect()
+			end
 		end,
 	}
 end
@@ -83,9 +108,13 @@ local function makeSignal(register)
 			local disconnect
 			local fired = false
 			disconnect = register(function(...)
-				if fired then return end
+				if fired then
+					return
+				end
 				fired = true
-				if disconnect then disconnect() end
+				if disconnect then
+					disconnect()
+				end
 				fn(...)
 			end)
 			return makeConnection(disconnect)
@@ -95,22 +124,36 @@ end
 
 local function newEventProxy(c2s, s2c)
 	local proxy = {}
-	function proxy:FireServer(...) c2s.Fire(...) end
-	function proxy:FireClient(player, ...) s2c.Fire(player, ...) end
-	function proxy:FireAllClients(...) s2c.FireAll(...) end
-	proxy.OnServerEvent = makeSignal(function(fn) return c2s.On(fn) end)
-	proxy.OnClientEvent = makeSignal(function(fn) return s2c.On(fn) end)
+	function proxy:FireServer(...)
+		c2s.Fire(...)
+	end
+	function proxy:FireClient(player, ...)
+		s2c.Fire(player, ...)
+	end
+	function proxy:FireAllClients(...)
+		s2c.FireAll(...)
+	end
+	proxy.OnServerEvent = makeSignal(function(fn)
+		return c2s.On(fn)
+	end)
+	proxy.OnClientEvent = makeSignal(function(fn)
+		return s2c.On(fn)
+	end)
 	return proxy
 end
 
 local function newFunctionProxy(fn)
 	local proxy = {
-		InvokeServer = function(_, ...) return fn.Invoke(...) end,
+		InvokeServer = function(_, ...)
+			return fn.Invoke(...)
+		end,
 	}
 	return setmetatable(proxy, {
 		__newindex = function(_, key, value)
 			if key == "OnServerInvoke" then
-				fn.On(function(player, ...) return value(player, ...) end)
+				fn.On(function(player, ...)
+					return value(player, ...)
+				end)
 			else
 				rawset(proxy, key, value)
 			end
@@ -119,7 +162,9 @@ local function newFunctionProxy(fn)
 end
 
 function Network:GetRemote(Name: string)
-	if remoteCache[Name] then return remoteCache[Name] end
+	if remoteCache[Name] then
+		return remoteCache[Name]
+	end
 	local group = EVENT_GROUP[Name]
 	assert(group, "[Network] unknown remote '" .. tostring(Name) .. "' - add it to the Cheeto schema + manifest")
 	local net = nets[group]
@@ -129,7 +174,9 @@ function Network:GetRemote(Name: string)
 end
 
 function Network:GetFunction(Name: string)
-	if functionCache[Name] then return functionCache[Name] end
+	if functionCache[Name] then
+		return functionCache[Name]
+	end
 	local group = FUNCTION_GROUP[Name]
 	assert(group, "[Network] unknown function '" .. tostring(Name) .. "' - add it to the Cheeto schema + manifest")
 	local net = nets[group]

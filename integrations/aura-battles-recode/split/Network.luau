@@ -10,8 +10,9 @@
 
 	Generated endpoints are split across four modules only because Studio
 	rejects a Script.Source over 200,000 chars and every generated module
-	inlines the whole Cheeto runtime. MANIFEST below maps a name to its group;
-	it MUST stay in sync with integrations/aura-battles-recode/gen.js.
+	inlines the whole Cheeto runtime. The manifest below maps a name to its
+	group, and is GENERATED from gen.js -- do not hand-edit it. To add an
+	endpoint, edit gen.js and run `node gen.js`; that is the only place.
 
 	Source of truth: C:\dev\cheeto\integrations\aura-battles-recode\split\Network.luau
 ]]
@@ -23,7 +24,9 @@ local IS_SERVER = RunService:IsServer()
 
 --> name -> { Group, C2S, S2C }. A direction absent here is absent from the
 --> schema, so calling it is a bug rather than a silent no-op.
+--<< GENERATED MANIFEST -- do not edit, run `node gen.js` >>
 local EVENTS = {
+	--> group 1
 	TerritoryCells = { Group = 1, C2S = true, S2C = true },
 	PaintTerritory = { Group = 1, C2S = true },
 	RevengeStrikeFX = { Group = 1, S2C = true },
@@ -32,13 +35,13 @@ local EVENTS = {
 	PowerGain = { Group = 1, S2C = true },
 	EquipClass = { Group = 1, C2S = true, S2C = true },
 	DeathOptions = { Group = 1, S2C = true },
-
+	--> group 2
 	UpdateBalance = { Group = 2, S2C = true },
 	UpdateInventory = { Group = 2, S2C = true },
 	EquipAura = { Group = 2, C2S = true },
 	UpdateUI = { Group = 2, S2C = true },
 	CratesReady = { Group = 2, C2S = true },
-
+	--> group 3
 	ClanDataPacket = { Group = 3, S2C = true },
 	ClanAction = { Group = 3, C2S = true },
 	CreateClan = { Group = 3, C2S = true, S2C = true },
@@ -46,7 +49,7 @@ local EVENTS = {
 	UpdateClanUI = { Group = 3, S2C = true },
 	GetConfirmation = { Group = 3, C2S = true, S2C = true },
 	Jail = { Group = 3, C2S = true },
-
+	--> group 4
 	ServerMessage = { Group = 4, S2C = true },
 	GlobalMessage = { Group = 4, S2C = true },
 	Spectate = { Group = 4, S2C = true },
@@ -54,13 +57,12 @@ local EVENTS = {
 	Untrack = { Group = 4, S2C = true },
 	SwapRemote = { Group = 4, C2S = true },
 	TickSync = { Group = 4, C2S = true, S2C = true },
-
-	--> Anti-cheat channel. Marked Priority: Critical in the schema so a burst of
-	--> gameplay traffic cannot delay a heartbeat into the guard's timeout window.
 	SecHello = { Group = 4, C2S = true },
 	SecChallenge = { Group = 4, S2C = true },
 	SecReport = { Group = 4, C2S = true },
 	SecControl = { Group = 4, S2C = true },
+	AdminSetPower = { Group = 4, C2S = true },
+	AdminGrantCurrency = { Group = 4, C2S = true },
 }
 
 local FUNCTIONS = {
@@ -73,6 +75,7 @@ local FUNCTIONS = {
 local CHANNELS = {
 	Crates = 2,
 }
+--<< END GENERATED MANIFEST >>
 
 local NetworkFolder = ReplicatedStorage:WaitForChild("NetworkFolder")
 
@@ -359,6 +362,50 @@ local function Network_RegisterPolicy(_, Name: string, Callback: (any) -> (boole
 	end
 end
 
+--> Same per-module story as policies, and the same failure mode: an event with
+--> `Auth: "X"` and no registered rule X drops every packet on that event.
+local function Network_UseAuth(_, Name: string, Callback: (any) -> boolean)
+	for Group = 1, GROUP_COUNT do
+		GetModule(Group).UseAuth(Name, Callback)
+	end
+end
+
+--> Kill switches are per module too, so a name has to be killed on all of them or
+--> the event stays live in whichever group actually carries it.
+local function Network_Kill(_, Name: string, Reason: string?)
+	for Group = 1, GROUP_COUNT do
+		GetModule(Group).Security.Kill(Name, Reason)
+	end
+end
+
+local function Network_Unkill(_, Name: string)
+	for Group = 1, GROUP_COUNT do
+		GetModule(Group).Security.Unkill(Name)
+	end
+end
+
+--> Violation reporting is a hook per module, so a single listener has to be
+--> attached to each. Returns one disconnect that releases all of them.
+local function Network_OnViolation(_, Callback: (any) -> ())
+	local Releases = {}
+	for Group = 1, GROUP_COUNT do
+		table.insert(Releases, GetModule(Group).Security.OnViolation(Callback))
+	end
+
+	return function()
+		for _, Release in Releases do
+			Release()
+		end
+		table.clear(Releases)
+	end
+end
+
+--> Client-side tamper probes. One module runs them; they watch the environment,
+--> not a particular event, so starting them per group would just duplicate work.
+local function Network_StartClientShield()
+	GetModule(1).Security.StartClientShield()
+end
+
 local AllRoutes, AllState
 
 --> Target is the player for a per-player server connection; omit it on the
@@ -402,6 +449,11 @@ Network.GetFunction = Network_GetFunction
 Network.GetChannel = Network_GetChannel
 Network.CreateConnection = Network_CreateConnection
 Network.RegisterPolicy = Network_RegisterPolicy
+Network.UseAuth = Network_UseAuth
+Network.Kill = Network_Kill
+Network.Unkill = Network_Unkill
+Network.OnViolation = Network_OnViolation
+Network.StartClientShield = Network_StartClientShield
 
 --> Bindables never leave the machine, so they stay real instances.
 local function InstanceAccessor(ClassName: string)

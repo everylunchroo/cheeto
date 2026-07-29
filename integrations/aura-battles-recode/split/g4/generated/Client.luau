@@ -39,9 +39,9 @@ local RuntimeConfig = {
 	ReplayWindowSize = 128,
 	ReplayStaleSeconds = 30,
 	MaxDecodeOperations = 100000,
-	MaxPayloadDepth = 16,
-	MaxPayloadStringBytes = 8192,
-	MaxTableKeys = 2048,
+	MaxPayloadDepth = 8,
+	MaxPayloadStringBytes = 4096,
+	MaxTableKeys = 512,
 	ExposeMetrics = true,
 	EnableMiddleware = true,
 	EnablePrediction = true,
@@ -61,7 +61,7 @@ local RuntimeConfig = {
 	CaptureLimit = 1024,
 	EnableInspector = false,
 	EnableReplicationAdapters = true,
-	EnableClientShield = false,
+	EnableClientShield = true,
 	ClientShieldStrict = false,
 	ClientShieldKick = false,
 	ClientShieldKickMessage = "Security check failed.",
@@ -74,13 +74,14 @@ local RuntimeConfig = {
 	RemoteDecoyCount = 0,
 }
 local CHEETO_RUNTIME = require(script.Parent.RuntimeClient)(RuntimeConfig, BASE_EVENT_NAME)
-local CHEETO_REQUIRED = { "AckPrediction", "AddToGroup", "Allocate", "BeforeSend", "BeginMessage", "BeginPrediction", "BeginReadMessage", "CAPABILITY_HANDSHAKE_INDEX", "CLIENT_SHIELD_INDEX", "CancelInvocations", "CheckAuth", "CheckPolicy", "CheckRateLimit", "ClearInvocation", "Configure", "CreateQueue", "DefineStateChannel", "DropPacket", "EndMessage", "EndReadMessage", "Events", "Frame", "GetGroupPlayers", "GetInterestDistancePlayers", "GetInterestZonePlayers", "GetMetrics", "InstancePayload", "InvocationErrorMessage", "Invoke", "IsPlayerActive", "Load", "Null", "PREDICTION_ACK_INDEX", "Pop", "ProfileBegin", "ProfileEnd", "Push", "Queue", "Read", "ReadBit", "ReadClientShieldPayload", "ReadLength", "ReadPredictionAckPayload", "ReadSignedVarint", "ReadStringValue", "ReadVarint", "RecieveBuffer", "RecoverMessage", "RegisterInvocation", "RegisterStateFlusher", "Reliable", "RemoveFromGroup", "ReportMetrics", "RollbackPrediction", "RunHooks", "RunService", "RuntimeState", "RuntimeSupport", "SERVER_PEER_KEY", "Save", "SendBuffer", "SendInstances", "SendOffset", "SetGroup", "SetInterestPosition", "SetInterestZone", "StartMetricsReporter", "State", "StepReplication", "Tombstone", "TrackEventReceive", "TrackEventSend", "TrackSend", "TransportError", "Unreliable", "Use", "UseAuth", "UseBitPacking", "UseVarints", "ValidateIncoming", "WriteBit", "WriteLength", "WritePredictionAckPayload", "WriteSignedVarint", "WriteStringValue", "WriteVarint" }
+local CHEETO_REQUIRED = { "AckPrediction", "AddToGroup", "Allocate", "AwaitInvocation", "BeforeSend", "BeginMessage", "BeginPrediction", "BeginReadMessage", "CAPABILITY_HANDSHAKE_INDEX", "CLIENT_SHIELD_INDEX", "CancelInvocations", "CheckAuth", "CheckPolicy", "CheckRateLimit", "ClearInvocation", "Configure", "CreateQueue", "DefineStateChannel", "DropPacket", "EndMessage", "EndReadMessage", "Events", "Frame", "GetGroupPlayers", "GetInterestDistancePlayers", "GetInterestZonePlayers", "GetMetrics", "InstancePayload", "InvocationErrorMessage", "Invoke", "IsPlayerActive", "Load", "Null", "PREDICTION_ACK_INDEX", "Pop", "ProfileBegin", "ProfileEnd", "Push", "Queue", "Read", "ReadBit", "ReadClientShieldPayload", "ReadLength", "ReadPredictionAckPayload", "ReadSignedVarint", "ReadStringValue", "ReadVarint", "RecieveBuffer", "RecoverMessage", "RegisterInvocation", "RegisterStateFlusher", "Reliable", "RemoveFromGroup", "ReportMetrics", "ResumeInvocation", "RollbackPrediction", "RunHooks", "RunService", "RuntimeState", "RuntimeSupport", "SERVER_PEER_KEY", "Save", "SendBuffer", "SendInstances", "SendOffset", "SetGroup", "SetInterestPosition", "SetInterestZone", "StartMetricsReporter", "State", "StepReplication", "Tombstone", "TrackEventReceive", "TrackEventSend", "TrackSend", "TransportError", "Unreliable", "Use", "UseAuth", "UseBitPacking", "UseVarints", "ValidateIncoming", "WriteBit", "WriteLength", "WritePredictionAckPayload", "WriteSignedVarint", "WriteStringValue", "WriteVarint" }
 for _, Name in CHEETO_REQUIRED do
 	if CHEETO_RUNTIME[Name] == nil then error("[Cheeto]: runtime module is missing " .. Name .. "; regenerate it.") end
 end
 local AckPrediction = CHEETO_RUNTIME.AckPrediction
 local AddToGroup = CHEETO_RUNTIME.AddToGroup
 local Allocate = CHEETO_RUNTIME.Allocate
+local AwaitInvocation = CHEETO_RUNTIME.AwaitInvocation
 local BeforeSend = CHEETO_RUNTIME.BeforeSend
 local BeginMessage = CHEETO_RUNTIME.BeginMessage
 local BeginPrediction = CHEETO_RUNTIME.BeginPrediction
@@ -131,6 +132,7 @@ local RegisterStateFlusher = CHEETO_RUNTIME.RegisterStateFlusher
 local Reliable = CHEETO_RUNTIME.Reliable
 local RemoveFromGroup = CHEETO_RUNTIME.RemoveFromGroup
 local ReportMetrics = CHEETO_RUNTIME.ReportMetrics
+local ResumeInvocation = CHEETO_RUNTIME.ResumeInvocation
 local RollbackPrediction = CHEETO_RUNTIME.RollbackPrediction
 local RunHooks = CHEETO_RUNTIME.RunHooks
 local RunService = CHEETO_RUNTIME.RunService
@@ -312,6 +314,27 @@ function SerdesFunctions.ReadEVENT_SecControlS2C(): (string, number)
 	return Value1, Value2
 end
 
+function SerdesFunctions.WriteEVENT_AdminSetPowerC2S(Value: number): ()
+	-- EVENT_AdminSetPowerC2S (10)
+	local Frame = BeginMessage(10)
+	-- Value: AdminSetPowerC2S
+	local OFFSET_0 = Allocate(8)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value)
+	EndMessage(Frame)
+end
+
+function SerdesFunctions.WriteEVENT_AdminGrantCurrencyC2S(Value1: Player, Value2: number): ()
+	-- EVENT_AdminGrantCurrencyC2S (11)
+	local Frame = BeginMessage(11)
+	-- Value: AdminGrantCurrencyC2S
+	-- Value1: AdminGrantCurrencyC2S
+	table.insert(State.SendInstances, Value1 or Null)
+	-- Value2: AdminGrantCurrencyC2S
+	local OFFSET_0 = Allocate(8)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value2)
+	EndMessage(Frame)
+end
+
 if not RunService:IsRunning() then
 	local NOOP = function() end
 	local Returns = table.freeze({
@@ -467,6 +490,14 @@ if not RunService:IsRunning() then
 	SecControlS2C = {
 		On = NOOP
 	},
+	AdminSetPowerC2S = {
+		Fire = NOOP,
+		Predict = NOOP
+	},
+	AdminGrantCurrencyC2S = {
+		Fire = NOOP,
+		Predict = NOOP
+	},
 	})
 	return Returns :: CHEETO_EVENTS_SYMBOL
 end
@@ -491,9 +522,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
-		coroutine.close(SerdesThread)
+		SerdesThread = nil
 	end
-	SerdesThread = coroutine.running()
 	local ReadGuard = Size + 8
 	while Frame.At() < Size do
 		ReadGuard -= 1
@@ -708,9 +738,8 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
-		coroutine.close(SerdesThread)
+		SerdesThread = nil
 	end
-	SerdesThread = coroutine.running()
 	local ReadGuard = Size + 8
 	while Frame.At() < Size do
 		ReadGuard -= 1
@@ -1024,6 +1053,56 @@ local Returns = table.freeze({
 				end
 				ReleaseListener()
 			end
+		end
+	},
+	AdminSetPowerC2S = {
+		Fire = function(Value: number): ()
+			if not BeforeSend("AdminSetPowerC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AdminSetPowerC2S(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AdminSetPowerC2S", "Reliable", EventSize, nil, table.pack(Value))
+		end,
+		Predict = function(Value: number): number
+			local PredictionId = BeginPrediction("AdminSetPowerC2S", table.pack(Value))
+			if not BeforeSend("AdminSetPowerC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			local PreviousPredictionId = State.SendPredictionId
+			State.SendPredictionId = PredictionId
+			SerdesFunctions.WriteEVENT_AdminSetPowerC2S(Value)
+			State.SendPredictionId = PreviousPredictionId
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AdminSetPowerC2S", "Reliable", EventSize, nil, table.pack(Value))
+			return PredictionId
+		end
+	},
+	AdminGrantCurrencyC2S = {
+		Fire = function(Value1: Player, Value2: number): ()
+			if not BeforeSend("AdminGrantCurrencyC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AdminGrantCurrencyC2S(Value1, Value2)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AdminGrantCurrencyC2S", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+		end,
+		Predict = function(Value1: Player, Value2: number): number
+			local PredictionId = BeginPrediction("AdminGrantCurrencyC2S", table.pack(Value1, Value2))
+			if not BeforeSend("AdminGrantCurrencyC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			local PreviousPredictionId = State.SendPredictionId
+			State.SendPredictionId = PredictionId
+			SerdesFunctions.WriteEVENT_AdminGrantCurrencyC2S(Value1, Value2)
+			State.SendPredictionId = PreviousPredictionId
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AdminGrantCurrencyC2S", "Reliable", EventSize, nil, table.pack(Value1, Value2))
+			return PredictionId
 		end
 	},
 	Stats = GetMetrics,

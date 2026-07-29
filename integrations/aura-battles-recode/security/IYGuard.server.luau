@@ -39,6 +39,14 @@ type Session = {
 
 local sessions: { [Player]: Session } = {}
 
+--> Exposed for the "Session" auth rule in CheetoPolicies, which needs to know
+--> whether a player has completed the handshake. Published on `shared` to match
+--> how CheetoBridge exports applyGrace/teleportPlayer, and read lazily there so
+--> neither script has to win a load-order race against the other.
+shared.hasSecureSession = function(player: Player): boolean
+	return sessions[player] ~= nil
+end
+
 local function kick(player: Player)
 	sessions[player] = nil
 	pcall(function()
