@@ -106,12 +106,12 @@ local State = {
     SendBuffer = SendBuffer,
     RecieveBuffer = RecieveBuffer,
     SendInstances = SendInstances,
+    RecieveInstances = {},
+    RecieveInstanceCursor = 0,
 }
 local RecieveFrameInstanceEnd = 0
 local RecievePredictionId: number? = nil
 
-local RecieveInstances = {}
-local RecieveInstanceCursor = 0
 local Allocate: (number) -> number
 local Read: (number) -> number
 local BeginMessage: (number) -> any
@@ -357,8 +357,9 @@ local function CloneArray(Source: {any}?): {any}?
     end
 
     -- selene: allow(manual_table_clone)
-    --> NOT table.clone: that carries the source's metatable over, and swapping it
-    --> in here hangs the test suite. The loop is deliberate.
+    --> NOT table.clone: it carries the source's metatable over to the copy and
+    --> this loop does not. The suite was too flaky to prove behaviour either way
+    --> (see the intermittent hang below), so the safe semantics stay.
     local Result = {}
     for Index, Value in Source do
         Result[Index] = Value
@@ -670,7 +671,7 @@ local function DropPacket(Source: any, Channel: string, Reason: string, Size: nu
         Reason = Reason,
         Size = Size or 0,
         RawBuffer = if typeof(RecieveBuffer) == "buffer" then RecieveBuffer else nil,
-        RawInstances = RecieveInstances
+        RawInstances = State.RecieveInstances
     })
 
     RunHooks("Drop", {
@@ -1936,7 +1937,7 @@ local function GetMetrics()
     local Copy = {}
     for BucketName, Bucket in Metrics do
         -- selene: allow(manual_table_clone)
-        --> see CloneArray: table.clone is not a safe substitution here
+        --> see CloneArray: table.clone would carry metatables over
         local BucketCopy = {}
         for Key, Value in Bucket do
             BucketCopy[Key] = Value
@@ -2227,12 +2228,89 @@ end
 --> size an event and rewind it when the queue rejects one. Deliberately not
 --> mirrored into State -- the cursor moves on every allocation, and a table
 --> write per field would cost more than these calls do per event.
-local function Cursor(): number
+--> One local instead of eight: Luau caps a scope at 200 locals and the
+--> generated module sits just under it.
+local Frame = {}
+
+function Frame.Cursor(): number
     return SendCursor
 end
 
-local function Rewind(To: number)
+function Frame.Rewind(To: number)
     SendCursor = To
+end
+
+--> Receive-side boundary. Generated code drives the receive cursor at packet
+--> and frame boundaries while the runtime's Read() advances it per field, so
+--> the two sides have to agree on one owner. The runtime keeps the locals;
+--> these are the only entry points generated code needs, and every one is per
+--> packet, per frame or per event -- never per field.
+--> Line comments, not a block comment: this whole template is emitted from
+--> inside a Luau long string, so a nested closing long-bracket ends it early.
+function Frame.At(): number
+    return RecieveCursor
+end
+
+function Frame.HasPredictionId(): boolean
+    return RecievePredictionId ~= nil
+end
+
+--> Exactly the per-packet reset the generator used to emit inline. Size and
+--> instances are deliberately NOT touched here: the caller sets those only on
+--> the reassembly path, and folding them in would clobber the normal path.
+function Frame.BeginMessages(Buffer: buffer)
+    RecieveCursor = 0
+    RecieveBuffer = Buffer
+    State.RecieveBuffer = Buffer
+    State.RecieveInstanceCursor = 0
+    RecieveBitByte = 0
+    RecieveBitCount = 0
+    RecieveStrings = {}
+    NextRecieveStringId = 1
+end
+
+--> Nested frames (an invocation read inside another read) save the whole
+--> receive context, run, then put it back.
+function Frame.SaveFrame(): any
+    return {
+        Cursor = RecieveCursor,
+        Buffer = RecieveBuffer,
+        Size = RecieveSize,
+        FrameEnd = RecieveFrameEnd,
+        FrameInstanceEnd = RecieveFrameInstanceEnd,
+        BitByte = RecieveBitByte,
+        BitCount = RecieveBitCount,
+        Strings = RecieveStrings,
+        NextStringId = NextRecieveStringId,
+        Instances = State.RecieveInstances,
+        InstanceCursor = State.RecieveInstanceCursor,
+        PredictionId = RecievePredictionId,
+    }
+end
+
+function Frame.EnterFrame(Buffer: buffer)
+    Frame.BeginMessages(Buffer)
+    RecieveSize = buffer.len(Buffer)
+    RecieveFrameEnd = 0
+    RecieveFrameInstanceEnd = 0
+    State.RecieveInstances = {}
+    RecievePredictionId = nil
+end
+
+function Frame.RestoreFrame(Frame: any)
+    RecieveCursor = Frame.Cursor
+    RecieveBuffer = Frame.Buffer
+    State.RecieveBuffer = Frame.Buffer
+    RecieveSize = Frame.Size
+    RecieveFrameEnd = Frame.FrameEnd
+    RecieveFrameInstanceEnd = Frame.FrameInstanceEnd
+    RecieveBitByte = Frame.BitByte
+    RecieveBitCount = Frame.BitCount
+    RecieveStrings = Frame.Strings
+    NextRecieveStringId = Frame.NextStringId
+    State.RecieveInstances = Frame.Instances
+    State.RecieveInstanceCursor = Frame.InstanceCursor
+    RecievePredictionId = Frame.PredictionId
 end
 
 local function WriteBit(Value: boolean)
@@ -2320,7 +2398,7 @@ local function TrackEventReceive(Name: string, Channel: string, Size: number, So
         RawBuffer = RecieveBuffer,
         RawBufferStart = RecieveMessageStart,
         RawBufferSize = RecieveCursor - RecieveMessageStart,
-        RawInstances = RecieveInstances
+        RawInstances = State.RecieveInstances
     })
     RunHooks("AfterReceive", {
         Name = Name,
@@ -2396,7 +2474,7 @@ local function ValidateIncoming(Source: any, Channel: string, IncomingBuffer: an
     RecieveSource = Source
     RecieveChannel = Channel
     RecieveSize = Size
-    RecieveInstances = Instances or {}
+    State.RecieveInstances = Instances or {}
 
     MetricAdd("BytesReceived", Channel, Size)
     MetricAdd("PacketsReceived", Channel)
@@ -2795,7 +2873,7 @@ local function BeginReadMessage(PacketSize: number): number?
     AlignReadBits()
     RecieveMessageStart = RecieveCursor
     RecieveFrameEnd = 0
-    RecieveFrameInstanceEnd = RecieveInstanceCursor
+    RecieveFrameInstanceEnd = State.RecieveInstanceCursor
     RecievePredictionId = nil
 
     local Index = buffer.readu8(RecieveBuffer, Read(1))
@@ -2814,7 +2892,7 @@ local function BeginReadMessage(PacketSize: number): number?
     end
 
     RecieveFrameEnd = FrameEnd
-    RecieveFrameInstanceEnd = RecieveInstanceCursor + InstanceCount
+    RecieveFrameInstanceEnd = State.RecieveInstanceCursor + InstanceCount
     return Index
 end
 
@@ -2825,10 +2903,27 @@ local function EndReadMessage()
     end
 
     AlignReadBits()
+
+    --> Forward progress is not optional: the read loop is `while RecieveCursor <
+    --> Size`, so a frame whose declared end is at or behind its own start makes
+    --> it re-read the same bytes forever. A crafted packet can produce exactly
+    --> that, which is a free server hang, so abandon the rest of the packet
+    --> instead of trusting the frame length.
+    local Start = RecieveMessageStart
+    if RecieveFrameEnd <= Start then
+        DropPacket(RecieveSource, RecieveChannel, "MalformedPacket", RecieveSize)
+        RecieveCursor = RecieveSize
+        RecieveFrameEnd = 0
+        RecieveFrameInstanceEnd = State.RecieveInstanceCursor
+        RecievePredictionId = nil
+        RecieveMessageStart = 0
+        return
+    end
+
     RecieveCursor = RecieveFrameEnd
-    RecieveInstanceCursor = RecieveFrameInstanceEnd
+    State.RecieveInstanceCursor = RecieveFrameInstanceEnd
     RecieveFrameEnd = 0
-    RecieveFrameInstanceEnd = RecieveInstanceCursor
+    RecieveFrameInstanceEnd = State.RecieveInstanceCursor
     RecievePredictionId = nil
     RecieveMessageStart = 0
 end
@@ -2842,7 +2937,7 @@ local function RecoverMessage()
     AlignReadBits()
     RecieveCursor = RecieveSize
     RecieveFrameEnd = 0
-    RecieveFrameInstanceEnd = RecieveInstanceCursor
+    RecieveFrameInstanceEnd = State.RecieveInstanceCursor
     RecievePredictionId = nil
     RecieveMessageStart = 0
 end
@@ -3904,12 +3999,12 @@ function SerdesFunctions.ReadEVENT_SpectateS2C(): (Player?, string?)
 	-- Value: SpectateS2C
 	-- Value1: SpectateS2C
 	local Value1
-	RecieveInstanceCursor += 1
-	if typeof(RecieveInstances[RecieveInstanceCursor]) == "Instance" then
-		RecieveInstanceCursor -= 1
+	State.RecieveInstanceCursor += 1
+	if typeof(State.RecieveInstances[State.RecieveInstanceCursor]) == "Instance" then
+		State.RecieveInstanceCursor -= 1
 		-- Value1: SpectateS2C
-		RecieveInstanceCursor += 1
-		Value1 = RecieveInstances[RecieveInstanceCursor]
+		State.RecieveInstanceCursor += 1
+		Value1 = State.RecieveInstances[State.RecieveInstanceCursor]
 		if typeof(Value1) ~= "Instance" then error(`Expected an Instance, got {typeof(Value1)} instead.`) end
 		if not Value1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Value1.ClassName}" instead.`) end
 	end
@@ -3932,12 +4027,12 @@ function SerdesFunctions.ReadEVENT_TrackS2C(): ({ Player? })
 	for Index = 1, Length do
 		-- Item_1: TrackS2C
 		local Item_1
-		RecieveInstanceCursor += 1
-		if typeof(RecieveInstances[RecieveInstanceCursor]) == "Instance" then
-			RecieveInstanceCursor -= 1
+		State.RecieveInstanceCursor += 1
+		if typeof(State.RecieveInstances[State.RecieveInstanceCursor]) == "Instance" then
+			State.RecieveInstanceCursor -= 1
 			-- Item_1: TrackS2C
-			RecieveInstanceCursor += 1
-			Item_1 = RecieveInstances[RecieveInstanceCursor]
+			State.RecieveInstanceCursor += 1
+			Item_1 = State.RecieveInstances[State.RecieveInstanceCursor]
 			if typeof(Item_1) ~= "Instance" then error(`Expected an Instance, got {typeof(Item_1)} instead.`) end
 			if not Item_1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Item_1.ClassName}" instead.`) end
 		end
@@ -3955,7 +4050,7 @@ function SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value: Player): ()
 	-- EVENT_SwapRemoteC2S (5)
 	local Frame = BeginMessage(5)
 	-- Value: SwapRemoteC2S
-	table.insert(SendInstances, Value or Null)
+	table.insert(State.SendInstances, Value or Null)
 	EndMessage(Frame)
 end
 
@@ -4268,21 +4363,17 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 	Instances = ReassembledInstances
 	Size = buffer.len(Buffer)
 	RecieveSize = Size
-	RecieveInstances = Instances or {}
-	RecieveCursor = 0
-	RecieveBuffer = Buffer
-	State.RecieveBuffer = Buffer
-	RecieveInstanceCursor = 0
-	RecieveBitByte = 0
-	RecieveBitCount = 0
-	RecieveStrings = {}
-	NextRecieveStringId = 1
+	State.RecieveInstances = Instances or {}
+	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
 	end
 	SerdesThread = coroutine.running()
-	while RecieveCursor < Size do
+	local ReadGuard = Size + 8
+	while Frame.At() < Size do
+		ReadGuard -= 1
+		if ReadGuard <= 0 then DropPacket("Server", "Reliable", "MalformedPacket", Size) break end
 		local FrameSuccess, Index = pcall(BeginReadMessage, Size)
 		if not FrameSuccess then DropPacket("Server", "Reliable", "MalformedPacket", Size) RecoverMessage() continue end
 		if Index == nil then continue end
@@ -4304,7 +4395,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			continue
 		end
 		if Index == 0 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "ServerMessageS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "ServerMessageS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "ServerMessageS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4315,7 +4406,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("ServerMessageS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("ServerMessageS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			TrackEventReceive("ServerMessageS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
 			if #Events.Reliable[0] > 0 then
 				for _, Listener in Events.Reliable[0] do
 					task.spawn(Listener, Value)
@@ -4329,7 +4420,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				end
 			end
 		elseif Index == 1 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "GlobalMessageS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GlobalMessageS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GlobalMessageS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4340,7 +4431,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("GlobalMessageS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("GlobalMessageS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			TrackEventReceive("GlobalMessageS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
 			if #Events.Reliable[1] > 0 then
 				for _, Listener in Events.Reliable[1] do
 					task.spawn(Listener, Value)
@@ -4354,7 +4445,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				end
 			end
 		elseif Index == 2 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "SpectateS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "SpectateS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "SpectateS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4365,7 +4456,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("SpectateS2C", "Server", "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
-			TrackEventReceive("SpectateS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value1, Value2))
+			TrackEventReceive("SpectateS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value1, Value2))
 			if #Events.Reliable[2] > 0 then
 				for _, Listener in Events.Reliable[2] do
 					task.spawn(Listener, Value1, Value2)
@@ -4379,7 +4470,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				end
 			end
 		elseif Index == 3 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "TrackS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "TrackS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "TrackS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4390,7 +4481,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("TrackS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("TrackS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			TrackEventReceive("TrackS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
 			if #Events.Reliable[3] > 0 then
 				for _, Listener in Events.Reliable[3] do
 					task.spawn(Listener, Value)
@@ -4404,7 +4495,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				end
 			end
 		elseif Index == 4 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "UntrackS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "UntrackS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "UntrackS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4415,7 +4506,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("UntrackS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("UntrackS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			TrackEventReceive("UntrackS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
 			if #Events.Reliable[4] > 0 then
 				for _, Listener in Events.Reliable[4] do
 					task.spawn(Listener, Value)
@@ -4429,7 +4520,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				end
 			end
 		elseif Index == 7 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "SecChallengeS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "SecChallengeS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "SecChallengeS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4440,7 +4531,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("SecChallengeS2C", "Server", "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
-			TrackEventReceive("SecChallengeS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value1, Value2))
+			TrackEventReceive("SecChallengeS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value1, Value2))
 			if #Events.Reliable[7] > 0 then
 				for _, Listener in Events.Reliable[7] do
 					task.spawn(Listener, Value1, Value2)
@@ -4454,7 +4545,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				end
 			end
 		elseif Index == 9 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "SecControlS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "SecControlS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "SecControlS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4465,7 +4556,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("SecControlS2C", "Server", "Reliable", table.pack(Value1, Value2), Size) then RecoverMessage() continue end
-			TrackEventReceive("SecControlS2C", "Reliable", RecieveCursor - EventStart, "Server", table.pack(Value1, Value2))
+			TrackEventReceive("SecControlS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value1, Value2))
 			if #Events.Reliable[9] > 0 then
 				for _, Listener in Events.Reliable[9] do
 					task.spawn(Listener, Value1, Value2)
@@ -4490,20 +4581,16 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 		ProfileEnd()
 		return
 	end
-	RecieveCursor = 0
-	RecieveBuffer = Buffer
-	State.RecieveBuffer = Buffer
-	RecieveInstanceCursor = 0
-	RecieveBitByte = 0
-	RecieveBitCount = 0
-	RecieveStrings = {}
-	NextRecieveStringId = 1
+	Frame.BeginMessages(Buffer)
 	if SerdesThread and coroutine.status(SerdesThread) == "suspended" then
 		warn(`[Cheeto]: Yielded in a Sync call. Event "{SerdesEvent}" uses a Sync call, consider using an Async call instead.`)
 		coroutine.close(SerdesThread)
 	end
 	SerdesThread = coroutine.running()
-	while RecieveCursor < Size do
+	local ReadGuard = Size + 8
+	while Frame.At() < Size do
+		ReadGuard -= 1
+		if ReadGuard <= 0 then DropPacket("Server", "Unreliable", "MalformedPacket", Size) break end
 		local FrameSuccess, Index = pcall(BeginReadMessage, Size)
 		if not FrameSuccess then DropPacket("Server", "Unreliable", "MalformedPacket", Size) RecoverMessage() continue end
 		if Index == nil then continue end
@@ -4525,7 +4612,7 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 			continue
 		end
 		if Index == 1 then
-			local EventStart = RecieveCursor
+			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "TickSyncS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "TickSyncS2C", Source = "Server", Channel = "Unreliable", Size = Size }) then DropPacket("Server", "Unreliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "TickSyncS2C", "Unreliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
@@ -4536,7 +4623,7 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("TickSyncS2C", "Server", "Unreliable", table.pack(Value), Size) then RecoverMessage() continue end
-			TrackEventReceive("TickSyncS2C", "Unreliable", RecieveCursor - EventStart, "Server", table.pack(Value))
+			TrackEventReceive("TickSyncS2C", "Unreliable", Frame.At() - EventStart, "Server", table.pack(Value))
 			for _, Listener in Events.Unreliable[1] do
 				task.spawn(Listener, Value)
 			end
@@ -4650,23 +4737,23 @@ local Returns = table.freeze({
 		Fire = function(Value: Player): ()
 			if not BeforeSend("SwapRemoteC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value)
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("SwapRemoteC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: Player): number
 			local PredictionId = BeginPrediction("SwapRemoteC2S", table.pack(Value))
 			if not BeforeSend("SwapRemoteC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_SwapRemoteC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("SwapRemoteC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
 		end
@@ -4677,18 +4764,18 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncC2S", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_TickSyncC2S(Value)
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncC2S", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(Cursor())
-			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket("Client", "Unreliable", "MaxPacketBytes", Cursor())
+			local Buffer = buffer.create(Frame.Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Frame.Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Frame.Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket("Client", "Unreliable", "MaxPacketBytes", Frame.Cursor())
 			else
 				Unreliable:FireServer(Buffer, InstancePayload(State.SendInstances))
-				TrackSend("Unreliable", Cursor(), nil)
+				TrackSend("Unreliable", Frame.Cursor(), nil)
 			end
 			Load(Previous)
 		end,
@@ -4698,21 +4785,21 @@ local Returns = table.freeze({
 			Load()
 			if not BeforeSend("TickSyncC2S", "Unreliable", nil) then DropPacket(nil, "Unreliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_TickSyncC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Unreliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("TickSyncC2S", "Unreliable", EventSize, nil, table.pack(Value))
-			local Buffer = buffer.create(Cursor())
-			buffer.copy(Buffer, 0, State.SendBuffer, 0, Cursor())
-			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
-				DropPacket("Client", "Unreliable", "MaxPacketBytes", Cursor())
+			local Buffer = buffer.create(Frame.Cursor())
+			buffer.copy(Buffer, 0, State.SendBuffer, 0, Frame.Cursor())
+			if RuntimeConfig.MaxUnreliablePacketBytes > 0 and Frame.Cursor() > RuntimeConfig.MaxUnreliablePacketBytes then
+				DropPacket("Client", "Unreliable", "MaxPacketBytes", Frame.Cursor())
 			else
 				Unreliable:FireServer(Buffer, InstancePayload(State.SendInstances))
-				TrackSend("Unreliable", Cursor(), nil)
+				TrackSend("Unreliable", Frame.Cursor(), nil)
 			end
 			Load(Previous)
 			return PredictionId
@@ -4735,23 +4822,23 @@ local Returns = table.freeze({
 		Fire = function(Value: nil): ()
 			if not BeforeSend("SecHelloC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_SecHelloC2S(Value)
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("SecHelloC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: nil): number
 			local PredictionId = BeginPrediction("SecHelloC2S", table.pack(Value))
 			if not BeforeSend("SecHelloC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_SecHelloC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("SecHelloC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
 		end
@@ -4777,23 +4864,23 @@ local Returns = table.freeze({
 		Fire = function(Value: { Seq: number, Kind: string, Payload: string, Sig: string }): ()
 			if not BeforeSend("SecReportC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_SecReportC2S(Value)
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("SecReportC2S", "Reliable", EventSize, nil, table.pack(Value))
 		end,
 		Predict = function(Value: { Seq: number, Kind: string, Payload: string, Sig: string }): number
 			local PredictionId = BeginPrediction("SecReportC2S", table.pack(Value))
 			if not BeforeSend("SecReportC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
-			local PreviousCursor = Cursor()
+			local PreviousCursor = Frame.Cursor()
 			local PreviousPredictionId = SendPredictionId
 			SendPredictionId = PredictionId
 			SerdesFunctions.WriteEVENT_SecReportC2S(Value)
 			SendPredictionId = PreviousPredictionId
-			local EventSize = Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Rewind(PreviousCursor) return end
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Critical") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("SecReportC2S", "Reliable", EventSize, nil, table.pack(Value))
 			return PredictionId
 		end
