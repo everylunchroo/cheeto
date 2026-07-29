@@ -2447,6 +2447,15 @@ local function ReadBit(): boolean
 end
 
 local function WriteVarint(Value: number)
+    --> NaN and +inf never satisfy `Remaining <= 0`, so the loop below spins
+    --> forever on them. A crafted packet can steer a decoded f64 into a varint
+    --> write, which makes that an unauthenticated server hang. Reject instead of
+    --> clamping: a non-finite or negative length is corruption, not something
+    --> that can be meaningfully encoded.
+    if Value ~= Value or Value == math.huge or Value == -math.huge or Value < 0 then
+        error(`[Cheeto]: varint value must be a finite non-negative number, got {Value}.`)
+    end
+
     local Remaining = Value
     repeat
         local Byte = Remaining % 128
@@ -2516,6 +2525,15 @@ local function ReadLength(Bytes: number): number
 end
 
 local function EncodeVarint(Value: number): {number}
+    --> NaN and +inf never satisfy `Remaining <= 0`, so the loop below spins
+    --> forever on them. A crafted packet can steer a decoded f64 into a varint
+    --> write, which makes that an unauthenticated server hang. Reject instead of
+    --> clamping: a non-finite or negative length is corruption, not something
+    --> that can be meaningfully encoded.
+    if Value ~= Value or Value == math.huge or Value == -math.huge or Value < 0 then
+        error(`[Cheeto]: varint value must be a finite non-negative number, got {Value}.`)
+    end
+
     local Bytes = {}
     local Remaining = Value
     repeat
@@ -3942,6 +3960,11 @@ RuntimeSupport.StartClientShield()
 
 local function StepReplication()
     ProfileBegin("Cheeto.Flush.Client")
+    --> Invocation timeouts are only meaningful if something sweeps them. Without
+    --> this an Invoke whose reply never arrives leaves its thread suspended for
+    --> the life of the server -- a lost reply, or a peer that simply never
+    --> answers, silently leaks a coroutine and hangs that caller forever.
+    ExpireInvocations()
     FlushBits()
     if SendCursor <= 0 then
         ProfileEnd()
