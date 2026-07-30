@@ -146,6 +146,10 @@ const GROUPS = {
       RollAura: { s2c: "unknown" },
       RegisterKill: { s2c: null },
       PowerGain: { s2c: "f64" },
+      //> GameHandler fires this on a kill. It was referenced but never declared in
+      //> the Packet-era table, so it resolved to nil and `AuraGain:FireClient(...)`
+      //> errored on every kill that granted aura. Nothing listens for it yet.
+      AuraGain: { s2c: "f64" },
       //> Bidirectional: the client asks, the server confirms. The s2c side is
       //> OPTIONAL because GameHandler sends `nil` to clear the equipped class --
       //> a non-optional string would drop that packet and leave the UI stuck.

@@ -592,9 +592,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 		elseif Index == 6 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
-			if not CheckRateLimit("Server", "GetBalanceFn", 5, 10) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetBalanceFn", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetBalanceFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckAuth("Session", { Name = "GetBalanceFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetBalanceFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue = pcall(function ()
@@ -609,9 +608,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 		elseif Index == 7 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
-			if not CheckRateLimit("Server", "GetInventoryFn", 5, 10) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetInventoryFn", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetInventoryFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckAuth("Session", { Name = "GetInventoryFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetInventoryFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue = pcall(function ()
@@ -626,9 +624,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 		elseif Index == 8 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
-			if not CheckRateLimit("Server", "GetClassesFn", 5, 10) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetClassesFn", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetClassesFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckAuth("Session", { Name = "GetClassesFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetClassesFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue = pcall(function ()

@@ -38,8 +38,17 @@ local IS_SERVER = RunService:IsServer()
 
 local Network = require(ReplicatedStorage:WaitForChild("ModuleScripts"):WaitForChild("Network"))
 
---> Built lazily: touching an endpoint requires its generated module, and a game
---> that never uses a group should never pay to load it.
+--[[
+	Built EAGERLY, at module load. This looks wasteful next to building on first
+	access, and the lazy version is not merely slower -- it is illegal. Resolving an
+	endpoint calls WaitForChild, and doing that from inside an `__index` metamethod
+	raises `attempt to yield across metamethod/C-call boundary`, then leaves the
+	requiring thread in a state that produces `cannot resume non-suspended awaiting
+	coroutine`. Both were observed on the first live boot.
+
+	So every endpoint is constructed here, in ordinary code that is allowed to
+	yield, and the metatable below only ever does a table lookup.
+]]
 local Cache: { [string]: any } = {}
 
 local function BuildEvent(Name: string)
@@ -101,32 +110,45 @@ local function BuildFunction(Name: string)
 	return Packet
 end
 
+for _, Endpoint in Network:EndpointNames() do
+	local Ok, Built = pcall(function()
+		if Endpoint.Kind == "function" then
+			return BuildFunction(Endpoint.Name)
+		end
+		return BuildEvent(Endpoint.Name)
+	end)
+
+	if Ok then
+		Cache[Endpoint.Name] = Built
+	else
+		--> One bad endpoint must not take the whole module -- and therefore every
+		--> other endpoint in the game -- down with it. Loud, but survivable.
+		warn(`[Packets]: could not build "{Endpoint.Name}": {Built}`)
+	end
+end
+
 local Packets = {}
 
 setmetatable(Packets, {
+	--> Lookup only. Raising here is deliberate: the previous plain table returned
+	--> nil for an undeclared name, so `Packets.AuraGain:FireClient(...)` failed at
+	--> the call with no hint that the endpoint had never existed. GameHandler had
+	--> exactly that bug, erroring on every kill that granted aura.
 	__index = function(_, Name: string)
-		local Existing = Cache[Name]
-		if Existing then
-			return Existing
-		end
-
-		--> GetFunction raises for a name that is not a manifest function, so try it
-		--> as an event first and fall through. Both raise for an unknown name, which
-		--> is the point: a typo must not look like a working endpoint.
-		local Built
-		if Network:IsFunction(Name) then
-			Built = BuildFunction(Name)
-		else
-			Built = BuildEvent(Name)
-		end
-
-		Cache[Name] = Built
-		return Built
+		error(
+			`[Packets]: "{Name}" is not a Cheeto endpoint. Declare it in gen.js and run \`node gen.js\`.`
+				.. " (Sec* and honeypot endpoints are deliberately excluded.)",
+			2
+		)
 	end,
 
 	__newindex = function()
 		error("[Packets]: this table is generated from the Cheeto manifest; add endpoints in gen.js.", 2)
 	end,
 })
+
+for Name, Built in Cache do
+	rawset(Packets, Name, Built)
+end
 
 return Packets

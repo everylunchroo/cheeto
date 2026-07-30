@@ -174,8 +174,8 @@ Events.Reliable[1] = {}
 Queue.Reliable[1] = table.create(256)
 Events.Reliable[2] = {}
 Queue.Reliable[2] = table.create(256)
-Events.Reliable[7] = {}
-Queue.Reliable[7] = table.create(256)
+Events.Reliable[8] = {}
+Queue.Reliable[8] = table.create(256)
 function SerdesFunctions.WriteEVENT_TerritoryCellsS2C(Value1: number, Value2: buffer, Value3: string): ()
 	-- EVENT_TerritoryCellsS2C (0)
 	local Frame = BeginMessage(0)
@@ -239,6 +239,15 @@ function SerdesFunctions.WriteEVENT_PowerGainS2C(Value: number): ()
 	EndMessage(Frame)
 end
 
+function SerdesFunctions.WriteEVENT_AuraGainS2C(Value: number): ()
+	-- EVENT_AuraGainS2C (7)
+	local Frame = BeginMessage(7)
+	-- Value: AuraGainS2C
+	local OFFSET_0 = Allocate(8)
+	buffer.writef64(State.SendBuffer, OFFSET_0, Value)
+	EndMessage(Frame)
+end
+
 function SerdesFunctions.ReadEVENT_EquipClassC2S(): (string)
 	-- Value: EquipClassC2S
 	local Value = ReadStringValue(2)
@@ -246,8 +255,8 @@ function SerdesFunctions.ReadEVENT_EquipClassC2S(): (string)
 end
 
 function SerdesFunctions.WriteEVENT_EquipClassS2C(Value: string?): ()
-	-- EVENT_EquipClassS2C (8)
-	local Frame = BeginMessage(8)
+	-- EVENT_EquipClassS2C (9)
+	local Frame = BeginMessage(9)
 	-- Value: EquipClassS2C
 	WriteBit(Value ~= nil and Value ~= Tombstone)
 	if Value ~= nil then
@@ -260,8 +269,8 @@ function SerdesFunctions.WriteEVENT_EquipClassS2C(Value: string?): ()
 end
 
 function SerdesFunctions.WriteEVENT_DeathOptionsS2C(Value: Player?): ()
-	-- EVENT_DeathOptionsS2C (9)
-	local Frame = BeginMessage(9)
+	-- EVENT_DeathOptionsS2C (10)
+	local Frame = BeginMessage(10)
 	-- Value: DeathOptionsS2C
 	-- Value: DeathOptionsS2C
 	table.insert(State.SendInstances, Value or Null)
@@ -424,6 +433,13 @@ if not RunService:IsRunning() then
 		FireExcept = NOOP,
 		FireGroup = NOOP
 	},
+	AuraGainS2C = {
+		Fire = NOOP,
+		FireAll = NOOP,
+		FireList = NOOP,
+		FireExcept = NOOP,
+		FireGroup = NOOP
+	},
 	EquipClassC2S = {
 		On = NOOP
 	},
@@ -564,7 +580,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 					table.insert(Queue.Reliable[2], {Player, Value} :: {any})
 				end
 			end
-		elseif Index == 7 then
+		elseif Index == 8 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket(Player, "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
 			if not CheckRateLimit(Player, "EquipClassC2S", 5, 10) then RecoverMessage() continue end
@@ -589,16 +605,16 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				WritePredictionAckPayload("EquipClassC2S", true, nil)
 				PlayersMap[Player] = Save()
 			end
-			if #Events.Reliable[7] > 0 then
-				for _, Listener in Events.Reliable[7] do
+			if #Events.Reliable[8] > 0 then
+				for _, Listener in Events.Reliable[8] do
 					task.spawn(Listener, Player, Value)
 				end
 			else
-				if #Queue.Reliable[7] >= 256 then
+				if #Queue.Reliable[8] >= 256 then
 					DropPacket(Player, "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[7], {Player, Value} :: {any})
+					table.insert(Queue.Reliable[8], {Player, Value} :: {any})
 				end
 			end
 		end
@@ -1136,18 +1152,106 @@ local Returns = table.freeze({
 			end
 		end,
 	},
+	AuraGainS2C = {
+		Fire = function(Player: Player, Value: number): ()
+			Load(PlayersMap[Player])
+			if not BeforeSend("AuraGainS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AuraGainS2C", "Reliable", EventSize, Player, table.pack(Value))
+			PlayersMap[Player] = Save()
+		end,
+		FireAll = function(Value: number): ()
+			Load()
+			if not BeforeSend("AuraGainS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in Players:GetPlayers() do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireList = function(List: {Player}, Value: number): ()
+			Load()
+			if not BeforeSend("AuraGainS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in List do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireExcept = function(Except: Player, Value: number): ()
+			Load()
+			if not BeforeSend("AuraGainS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in Players:GetPlayers() do
+				if Player == Except then
+					continue
+				end
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+		FireGroup = function(GroupName: string, Value: number): ()
+			Load()
+			if not BeforeSend("AuraGainS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
+			RuntimeSupport.QueueCapabilityHandshake(nil)
+			local PreviousCursor = Frame.Cursor()
+			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
+			local EventSize = Frame.Cursor() - PreviousCursor
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
+			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
+			for _, Player in GetGroupPlayers(GroupName) do
+				Load(PlayersMap[Player])
+				local Position = Allocate(Size)
+				buffer.copy(State.SendBuffer, Position, Buffer, 0, Size)
+				table.move(Instances, 1, #Instances, #State.SendInstances + 1, State.SendInstances)
+				PlayersMap[Player] = Save()
+			end
+		end,
+	},
 	EquipClassC2S = {
 		On = function(Listener: (Player: Player, Value: string) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("EquipClassC2S", Listener)
-			table.insert(Events.Reliable[7], Listener)
-			for Index, Arguments in Queue.Reliable[7] do
+			table.insert(Events.Reliable[8], Listener)
+			for Index, Arguments in Queue.Reliable[8] do
 				task.spawn(Listener, table.unpack(Arguments))
 			end
-			Queue.Reliable[7] = {}
+			Queue.Reliable[8] = {}
 			return function (): ()
-				local Index = table.find(Events.Reliable[7], Listener)
+				local Index = table.find(Events.Reliable[8], Listener)
 				if Index ~= nil then
-					table.remove(Events.Reliable[7], Index)
+					table.remove(Events.Reliable[8], Index)
 				end
 				ReleaseListener()
 			end

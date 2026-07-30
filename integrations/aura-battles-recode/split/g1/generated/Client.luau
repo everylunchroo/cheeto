@@ -178,10 +178,12 @@ Events.Reliable[5] = {}
 Queue.Reliable[5] = table.create(256)
 Events.Reliable[6] = {}
 Queue.Reliable[6] = table.create(256)
-Events.Reliable[8] = {}
-Queue.Reliable[8] = table.create(256)
+Events.Reliable[7] = {}
+Queue.Reliable[7] = table.create(256)
 Events.Reliable[9] = {}
 Queue.Reliable[9] = table.create(256)
+Events.Reliable[10] = {}
+Queue.Reliable[10] = table.create(256)
 function SerdesFunctions.ReadEVENT_TerritoryCellsS2C(): (number, buffer, string)
 	-- Value: TerritoryCellsS2C
 	-- Value1: TerritoryCellsS2C
@@ -240,9 +242,16 @@ function SerdesFunctions.ReadEVENT_PowerGainS2C(): (number)
 	return Value
 end
 
+function SerdesFunctions.ReadEVENT_AuraGainS2C(): (number)
+	-- Value: AuraGainS2C
+	local OFFSET_0 = Read(8)
+	local Value = buffer.readf64(State.RecieveBuffer, OFFSET_0)
+	return Value
+end
+
 function SerdesFunctions.WriteEVENT_EquipClassC2S(Value: string): ()
-	-- EVENT_EquipClassC2S (7)
-	local Frame = BeginMessage(7)
+	-- EVENT_EquipClassC2S (8)
+	local Frame = BeginMessage(8)
 	-- Value: EquipClassC2S
 	WriteStringValue(Value, 2)
 	EndMessage(Frame)
@@ -409,6 +418,9 @@ if not RunService:IsRunning() then
 		On = NOOP
 	},
 	PowerGainS2C = {
+		On = NOOP
+	},
+	AuraGainS2C = {
 		On = NOOP
 	},
 	EquipClassC2S = {
@@ -596,7 +608,32 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 					table.insert(Queue.Reliable[6], {Value} :: {any})
 				end
 			end
-		elseif Index == 8 then
+		elseif Index == 7 then
+			local EventStart = Frame.At()
+			if not CheckRateLimit("Server", "AuraGainS2C", 0, 0) then RecoverMessage() continue end
+			if not RunHooks("BeforeReceive", { Name = "AuraGainS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
+			if not CheckPolicy("Server", "AuraGainS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			local Success, Value = pcall(SerdesFunctions.ReadEVENT_AuraGainS2C)
+			if Success ~= true then
+				DropPacket("Server", "Reliable", "MalformedPacket", Size)
+				RunHooks("Error", { Name = "AuraGainS2C", Source = "Server", Channel = "Reliable", Error = Value })
+				RecoverMessage() continue
+			end
+			if not RuntimeSupport.ValidateDecodedPayload("AuraGainS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			TrackEventReceive("AuraGainS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
+			if #Events.Reliable[7] > 0 then
+				for _, Listener in Events.Reliable[7] do
+					task.spawn(Listener, Value)
+				end
+			else
+				if #Queue.Reliable[7] >= 256 then
+					DropPacket("Server", "Reliable", "QueueFull", Size)
+					RecoverMessage() continue
+				else
+					table.insert(Queue.Reliable[7], {Value} :: {any})
+				end
+			end
+		elseif Index == 9 then
 			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "EquipClassS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "EquipClassS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
@@ -609,19 +646,19 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("EquipClassS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
 			TrackEventReceive("EquipClassS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
-			if #Events.Reliable[8] > 0 then
-				for _, Listener in Events.Reliable[8] do
+			if #Events.Reliable[9] > 0 then
+				for _, Listener in Events.Reliable[9] do
 					task.spawn(Listener, Value)
 				end
 			else
-				if #Queue.Reliable[8] >= 256 then
+				if #Queue.Reliable[9] >= 256 then
 					DropPacket("Server", "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[8], {Value} :: {any})
+					table.insert(Queue.Reliable[9], {Value} :: {any})
 				end
 			end
-		elseif Index == 9 then
+		elseif Index == 10 then
 			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "DeathOptionsS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "DeathOptionsS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
@@ -634,16 +671,16 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("DeathOptionsS2C", "Server", "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
 			TrackEventReceive("DeathOptionsS2C", "Reliable", Frame.At() - EventStart, "Server", table.pack(Value))
-			if #Events.Reliable[9] > 0 then
-				for _, Listener in Events.Reliable[9] do
+			if #Events.Reliable[10] > 0 then
+				for _, Listener in Events.Reliable[10] do
 					task.spawn(Listener, Value)
 				end
 			else
-				if #Queue.Reliable[9] >= 256 then
+				if #Queue.Reliable[10] >= 256 then
 					DropPacket("Server", "Reliable", "QueueFull", Size)
 					RecoverMessage() continue
 				else
-					table.insert(Queue.Reliable[9], {Value} :: {any})
+					table.insert(Queue.Reliable[10], {Value} :: {any})
 				end
 			end
 		end
@@ -842,6 +879,23 @@ local Returns = table.freeze({
 			end
 		end
 	},
+	AuraGainS2C = {
+		On = function(Listener: (Value: number) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("AuraGainS2C", Listener)
+			table.insert(Events.Reliable[7], Listener)
+			for Index, Arguments in Queue.Reliable[7] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[7] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[7], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[7], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
 	EquipClassC2S = {
 		Fire = function(Value: string): ()
 			if not BeforeSend("EquipClassC2S", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
@@ -870,23 +924,6 @@ local Returns = table.freeze({
 	EquipClassS2C = {
 		On = function(Listener: (Value: string?) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("EquipClassS2C", Listener)
-			table.insert(Events.Reliable[8], Listener)
-			for Index, Arguments in Queue.Reliable[8] do
-				task.spawn(Listener, table.unpack(Arguments))
-			end
-			Queue.Reliable[8] = {}
-			return function (): ()
-				local Index = table.find(Events.Reliable[8], Listener)
-				if Index ~= nil then
-					table.remove(Events.Reliable[8], Index)
-				end
-				ReleaseListener()
-			end
-		end
-	},
-	DeathOptionsS2C = {
-		On = function(Listener: (Value: Player?) -> ()): () -> ()
-			local ReleaseListener = RuntimeSupport.RegisterListener("DeathOptionsS2C", Listener)
 			table.insert(Events.Reliable[9], Listener)
 			for Index, Arguments in Queue.Reliable[9] do
 				task.spawn(Listener, table.unpack(Arguments))
@@ -896,6 +933,23 @@ local Returns = table.freeze({
 				local Index = table.find(Events.Reliable[9], Listener)
 				if Index ~= nil then
 					table.remove(Events.Reliable[9], Index)
+				end
+				ReleaseListener()
+			end
+		end
+	},
+	DeathOptionsS2C = {
+		On = function(Listener: (Value: Player?) -> ()): () -> ()
+			local ReleaseListener = RuntimeSupport.RegisterListener("DeathOptionsS2C", Listener)
+			table.insert(Events.Reliable[10], Listener)
+			for Index, Arguments in Queue.Reliable[10] do
+				task.spawn(Listener, table.unpack(Arguments))
+			end
+			Queue.Reliable[10] = {}
+			return function (): ()
+				local Index = table.find(Events.Reliable[10], Listener)
+				if Index ~= nil then
+					table.remove(Events.Reliable[10], Index)
 				end
 				ReleaseListener()
 			end

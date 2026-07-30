@@ -34,6 +34,7 @@ local EVENTS = {
 	RollAura = { Group = 1, S2C = true },
 	RegisterKill = { Group = 1, S2C = true },
 	PowerGain = { Group = 1, S2C = true },
+	AuraGain = { Group = 1, S2C = true },
 	EquipClass = { Group = 1, C2S = true, S2C = true },
 	DeathOptions = { Group = 1, S2C = true },
 	--> group 2
@@ -77,7 +78,41 @@ local FUNCTIONS = {
 local CHANNELS = {}
 --<< END GENERATED MANIFEST >>
 
+--> Kept off the shared controller connection: the anti-cheat channel is owned
+--> by SecureChannel, which holds the session secret. Reachable via GetRemote
+--> when explicitly named, so the detectors still work.
+-->
+--> The honeypots are excluded for the opposite reason: they must NOT look like
+--> usable endpoints. Auto-binding them would put them in the connection API next
+--> to the real routes, where a `:Send("AdminSetPower", ...)` typo would report one
+--> of our own players as an exploiter.
+local SECURITY_ROUTES = {
+	SecHello = true,
+	SecChallenge = true,
+	SecReport = true,
+	SecControl = true,
+	AdminSetPower = true,
+	AdminGrantCurrency = true,
+}
+
 local NetworkFolder = ReplicatedStorage:WaitForChild("NetworkFolder")
+
+--[[
+	Rules are registered per generated module, and requiring a module is what
+	starts its receive listeners. So a rule registered AFTER the module loaded has
+	a window where packets arrive with the rule still missing -- and Cheeto fails
+	closed, so those packets are dropped. That is not theoretical: the first live
+	boot logged `Unknown auth rule "Session", every packet on it is dropped`
+	because a client fired an authed event before CheetoPolicies had run, and
+	Script execution order in ServerScriptService is not ordered.
+
+	So rules are held here and applied to each module as part of building it, and
+	CheetoPolicies is required at the BOTTOM of this file -- before anything can
+	call GetModule. A late registration still works (it applies to modules already
+	built), but the boot path no longer depends on script ordering.
+]]
+local PendingAuth: { [string]: (any) -> boolean } = {}
+local PendingPolicies: { [string]: (any) -> (boolean, string?) } = {}
 
 local Modules = {}
 local function GetModule(Group: number)
@@ -92,6 +127,18 @@ local function GetModule(Group: number)
 		else require(Folder:WaitForChild("Client" .. Group))
 
 	Modules[Group] = Module
+
+	--> Before this function returns, so the module cannot have processed a packet
+	--> under a missing rule.
+	if IS_SERVER then
+		for Name, Callback in PendingAuth do
+			Module.UseAuth(Name, Callback)
+		end
+		for Name, Callback in PendingPolicies do
+			Module.Security.RegisterPolicy(Name, Callback)
+		end
+	end
+
 	return Module
 end
 
@@ -259,6 +306,22 @@ end
 
 --> Lets a caller tell an event from a function without catching an error, which
 --> the Packets shim needs to pick the right adapter for a name.
+--> Every endpoint the game may legitimately reach, for callers that need to build
+--> an adapter per endpoint up front rather than on demand. Excludes the anti-cheat
+--> channel and the honeypots: a honeypot must never look like a usable endpoint.
+local function Network_EndpointNames(): { { Name: string, Kind: string } }
+	local List = {}
+	for Name in EVENTS do
+		if not SECURITY_ROUTES[Name] then
+			table.insert(List, { Name = Name, Kind = "event" })
+		end
+	end
+	for Name in FUNCTIONS do
+		table.insert(List, { Name = Name, Kind = "function" })
+	end
+	return List
+end
+
 local function Network_IsFunction(_, Name: string): boolean
 	return FUNCTIONS[Name] ~= nil
 end
@@ -288,15 +351,6 @@ end
 	Every manifest entry is bound by default: a controller should not have to be
 	registered anywhere to talk on a route it already knows the name of.
 ]]
---> Kept off the shared controller connection: the anti-cheat channel is owned
---> by SecureChannel, which holds the session secret. Reachable via GetRemote
---> when explicitly named, so the detectors still work.
-local SECURITY_ROUTES = {
-	SecHello = true,
-	SecChallenge = true,
-	SecReport = true,
-	SecControl = true,
-}
 
 local function BuildRoutes(Only: { [string]: boolean }?)
 	local Routes = {}
@@ -366,17 +420,22 @@ end
 --> registration fails closed and silently.
 local GROUP_COUNT = 4
 
+--> Recorded first so a module built later picks the rule up in GetModule, then
+--> applied to whatever is already built. Registering before any module exists is
+--> the normal case and costs nothing.
 local function Network_RegisterPolicy(_, Name: string, Callback: (any) -> (boolean, string?))
-	for Group = 1, GROUP_COUNT do
-		GetModule(Group).Security.RegisterPolicy(Name, Callback)
+	PendingPolicies[Name] = Callback
+	for _, Module in Modules do
+		Module.Security.RegisterPolicy(Name, Callback)
 	end
 end
 
 --> Same per-module story as policies, and the same failure mode: an event with
 --> `Auth: "X"` and no registered rule X drops every packet on that event.
 local function Network_UseAuth(_, Name: string, Callback: (any) -> boolean)
-	for Group = 1, GROUP_COUNT do
-		GetModule(Group).UseAuth(Name, Callback)
+	PendingAuth[Name] = Callback
+	for _, Module in Modules do
+		Module.UseAuth(Name, Callback)
 	end
 end
 
@@ -460,6 +519,7 @@ Network.GetChannel = Network_GetChannel
 Network.CreateConnection = Network_CreateConnection
 Network.IsFunction = Network_IsFunction
 Network.IsEvent = Network_IsEvent
+Network.EndpointNames = Network_EndpointNames
 Network.RegisterPolicy = Network_RegisterPolicy
 Network.UseAuth = Network_UseAuth
 Network.Kill = Network_Kill
@@ -490,6 +550,43 @@ Network.GetBindableFunction = InstanceAccessor("BindableFunction")
 --> the accessor stays so an unmigrated caller fails loudly instead of silently.
 function Network:GetUnreliableEvent(Name: string): never
 	error(`[Network]: GetUnreliableEvent("{Name}") is retired; declare it in gen.js as Type: Unreliable.`, 2)
+end
+
+--[[
+	Policies and auth rules are registered HERE rather than by a standalone Script,
+	because ServerScriptService gives no ordering guarantee and a rule that lands
+	after its module has started listening drops real packets (fail-closed).
+	Requiring it at the bottom of this module means the rules are in PendingAuth /
+	PendingPolicies before anything can reach GetModule.
+
+	CheetoPolicies takes Network as an argument instead of requiring it, which is
+	what keeps this from being a cycle.
+]]
+if IS_SERVER then
+	local Policies = game:GetService("ServerScriptService"):FindFirstChild("CheetoPolicies")
+	if Policies and Policies:IsA("ModuleScript") then
+		local Ok, Err = pcall(function()
+			require(Policies)(Network)
+		end)
+		if not Ok then
+			--> Loud: with no rules registered, every authed or policied event drops
+			--> every packet, and the symptom is "that feature stopped working".
+			warn(`[Network]: CheetoPolicies failed to register -- authed events will drop. {Err}`)
+		end
+	else
+		warn("[Network]: ServerScriptService.CheetoPolicies (ModuleScript) is missing; authed events will drop.")
+	end
+
+	--> The server OWNS the transport remotes -- each generated module creates its
+	--> own pair on load. Loading lazily meant a client that touched group 3 before
+	--> anything on the server did would sit on
+	--> `WaitForChild("ABRNet3_CHEETO_RELIABLE_REMOTE")` forever, because the object
+	--> it was waiting for is created by the very module nobody had required. So the
+	--> server builds all four up front. This runs AFTER the rules are registered
+	--> above, which is what makes GetModule apply them.
+	for Group = 1, GROUP_COUNT do
+		GetModule(Group)
+	end
 end
 
 return Network

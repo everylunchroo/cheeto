@@ -668,9 +668,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 		elseif Index == 9 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
-			if not CheckRateLimit("Server", "RequestClanDataFn", 5, 10) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "RequestClanDataFn", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "RequestClanDataFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckAuth("Session", { Name = "RequestClanDataFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "RequestClanDataFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue = pcall(function ()
@@ -685,9 +684,8 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 		elseif Index == 10 then
 			local EventStart = Frame.At()
 			if Size > 256 then DropPacket("Server", "Reliable", "MaxPacketBytes", Size) RecoverMessage() continue end
-			if not CheckRateLimit("Server", "GetClanListFn", 5, 10) then RecoverMessage() continue end
+			if not CheckRateLimit("Server", "GetClanListFn", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "GetClanListFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckAuth("Session", { Name = "GetClanListFn", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "AuthRejected", Size) RecoverMessage() continue end
 			if not CheckPolicy("Server", "GetClanListFn", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local InvocationIdentifier = buffer.readu8(State.RecieveBuffer, Read(1))
 				local Success, ReturnValue = pcall(function ()
