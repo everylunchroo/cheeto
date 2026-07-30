@@ -75,7 +75,8 @@ local FUNCTIONS = {
 	GetClanList = 3,
 }
 
-local CHANNELS = {}
+local CHANNELS = {
+}
 --<< END GENERATED MANIFEST >>
 
 --> Kept off the shared controller connection: the anti-cheat channel is owned

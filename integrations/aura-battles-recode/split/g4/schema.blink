@@ -31,6 +31,18 @@ option MaxDecodeOperations = 100000
 option ReplayWindowSize = 128
 option ReplayStaleSeconds = 30
 
+-- A repeated string is sent once per packet and referenced by id afterwards. This
+-- game sends the same aura and class names constantly (RollAura sends nine at a
+-- time, EquipAura/EquipClass send one per action, TerritoryCells sends a mode
+-- string on every board message), so the table pays for itself immediately.
+option UseStringDictionaries = true
+
+-- Under bandwidth pressure, shed Cosmetic traffic instead of degrading everything
+-- equally. Only events tagged Cosmetic are eligible; the Sec* channel is Critical
+-- and everything untagged is Gameplay, so a heartbeat can never be dropped in
+-- favour of a floating damage number.
+option LowPriorityShedding = true
+
 option EnableHoneypots = true
 
 -- Client-side tamper probes. REPORT-ONLY: ClientShieldKick is false, so a hit
@@ -68,7 +80,7 @@ event TrackS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: Instance(Player)?[]
 }
 
 event UntrackS2C {
@@ -106,6 +118,7 @@ event TickSyncS2C {
     From: Server,
     Type: Unreliable,
     Call: ManyAsync,
+    Risk: Low,
     Data: f64
 }
 

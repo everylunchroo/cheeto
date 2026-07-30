@@ -49,7 +49,7 @@ local RuntimeConfig = {
 	UseEmptyInstanceOptimization = true,
 	UseVarints = true,
 	UseBitPacking = true,
-	UseStringDictionaries = false,
+	UseStringDictionaries = true,
 	UseBufferPooling = true,
 	BufferPoolLimit = 64,
 	EnablePacketCapture = false,
@@ -176,6 +176,7 @@ Events.Reliable[2] = {}
 Queue.Reliable[2] = table.create(256)
 Events.Reliable[8] = {}
 Queue.Reliable[8] = table.create(256)
+export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
 function SerdesFunctions.WriteEVENT_TerritoryCellsS2C(Value1: number, Value2: buffer, Value3: string): ()
 	-- EVENT_TerritoryCellsS2C (0)
 	local Frame = BeginMessage(0)
@@ -208,19 +209,80 @@ function SerdesFunctions.ReadEVENT_PaintTerritoryC2S(): (boolean)
 	return Value
 end
 
-function SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
 	-- EVENT_RevengeStrikeFXS2C (3)
 	local Frame = BeginMessage(3)
 	-- Value: RevengeStrikeFXS2C
-	table.insert(State.SendInstances, if Value == nil then Null else Value)
+	-- Value.TargetName: TargetName
+	WriteStringValue(Value.TargetName, 2)
+	-- Value.TargetPosition: TargetPosition
+	local Vector = Value.TargetPosition
+	local OFFSET_0 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_0, Vector.X)
+	local OFFSET_1 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_1, Vector.Y)
+	local OFFSET_2 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_2, Vector.Z)
+	-- Value.Angle: Angle
+	local OFFSET_3 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_3, Value.Angle)
+	-- Value.TilePositions: TilePositions
+	-- START ARRAY
+	WriteLength(#Value.TilePositions, 2)
+	for Index = 1, #Value.TilePositions do
+		local Item_1 = Value.TilePositions[Index]
+		-- Item_1: TilePositions
+		local Vector = Item_1
+		local OFFSET_0 = Allocate(4)
+		buffer.writef32(State.SendBuffer, OFFSET_0, Vector.X)
+		local OFFSET_1 = Allocate(4)
+		buffer.writef32(State.SendBuffer, OFFSET_1, Vector.Y)
+		local OFFSET_2 = Allocate(4)
+		buffer.writef32(State.SendBuffer, OFFSET_2, Vector.Z)
+	end
+	-- END ARRAY
+	-- Value.Altitude: Altitude
+	local OFFSET_4 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_4, Value.Altitude)
+	-- Value.Distance: Distance
+	local OFFSET_5 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_5, Value.Distance)
+	-- Value.Speed: Speed
+	local OFFSET_6 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_6, Value.Speed)
+	-- Value.LockLead: LockLead
+	local OFFSET_7 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_7, Value.LockLead)
+	-- Value.BombCount: BombCount
+	local OFFSET_8 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_8, Value.BombCount)
+	-- Value.BombWindow: BombWindow
+	local OFFSET_9 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_9, Value.BombWindow)
+	-- Value.FallTime: FallTime
+	local OFFSET_10 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_10, Value.FallTime)
+	-- Value.PlayerSpread: PlayerSpread
+	local OFFSET_11 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_11, Value.PlayerSpread)
+	-- Value.TileSpread: TileSpread
+	local OFFSET_12 = Allocate(4)
+	buffer.writef32(State.SendBuffer, OFFSET_12, Value.TileSpread)
 	EndMessage(Frame)
 end
 
-function SerdesFunctions.WriteEVENT_RollAuraS2C(Value: any): ()
+function SerdesFunctions.WriteEVENT_RollAuraS2C(Value: { string }): ()
 	-- EVENT_RollAuraS2C (4)
 	local Frame = BeginMessage(4)
 	-- Value: RollAuraS2C
-	table.insert(State.SendInstances, if Value == nil then Null else Value)
+	-- START ARRAY
+	WriteLength(#Value, 2)
+	for Index = 1, #Value do
+		local Item_1 = Value[Index]
+		-- Item_1: RollAuraS2C
+		WriteStringValue(Item_1, 2)
+	end
+	-- END ARRAY
 	EndMessage(Frame)
 end
 
@@ -801,25 +863,25 @@ local Returns = table.freeze({
 		end
 	},
 	RevengeStrikeFXS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("RevengeStrikeFXS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("RevengeStrikeFXS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
@@ -830,14 +892,14 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("RevengeStrikeFXS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in List do
@@ -848,14 +910,14 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("RevengeStrikeFXS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
@@ -869,14 +931,14 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value: { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }): ()
 			Load()
 			if not BeforeSend("RevengeStrikeFXS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_RevengeStrikeFXS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("RevengeStrikeFXS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
@@ -889,7 +951,7 @@ local Returns = table.freeze({
 		end,
 	},
 	RollAuraS2C = {
-		Fire = function(Player: Player, Value: any): ()
+		Fire = function(Player: Player, Value: { string }): ()
 			Load(PlayersMap[Player])
 			if not BeforeSend("RollAuraS2C", "Reliable", Player) then DropPacket(Player, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -900,7 +962,7 @@ local Returns = table.freeze({
 			TrackEventSend("RollAuraS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
-		FireAll = function(Value: any): ()
+		FireAll = function(Value: { string }): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -918,7 +980,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireList = function(List: {Player}, Value: any): ()
+		FireList = function(List: {Player}, Value: { string }): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -936,7 +998,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireExcept = function(Except: Player, Value: any): ()
+		FireExcept = function(Except: Player, Value: { string }): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -957,7 +1019,7 @@ local Returns = table.freeze({
 				PlayersMap[Player] = Save()
 			end
 		end,
-		FireGroup = function(GroupName: string, Value: any): ()
+		FireGroup = function(GroupName: string, Value: { string }): ()
 			Load()
 			if not BeforeSend("RollAuraS2C", "Reliable", nil) then DropPacket(nil, "Reliable", "MiddlewareRejected") return end
 			RuntimeSupport.QueueCapabilityHandshake(nil)
@@ -1072,7 +1134,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_PowerGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("PowerGainS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
@@ -1083,7 +1145,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_PowerGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("PowerGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
@@ -1101,7 +1163,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_PowerGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("PowerGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in List do
@@ -1119,7 +1181,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_PowerGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("PowerGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
@@ -1140,7 +1202,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_PowerGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("PowerGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do
@@ -1160,7 +1222,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(Player, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("AuraGainS2C", "Reliable", EventSize, Player, table.pack(Value))
 			PlayersMap[Player] = Save()
 		end,
@@ -1171,7 +1233,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
@@ -1189,7 +1251,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in List do
@@ -1207,7 +1269,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in Players:GetPlayers() do
@@ -1228,7 +1290,7 @@ local Returns = table.freeze({
 			local PreviousCursor = Frame.Cursor()
 			SerdesFunctions.WriteEVENT_AuraGainS2C(Value)
 			local EventSize = Frame.Cursor() - PreviousCursor
-			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Gameplay") then Frame.Rewind(PreviousCursor) return end
+			if not RuntimeSupport.RecordQueuedEvent(nil, "Reliable", EventSize, "Cosmetic") then Frame.Rewind(PreviousCursor) return end
 			TrackEventSend("AuraGainS2C", "Reliable", EventSize, nil, table.pack(Value))
 			local Buffer, Size, Instances = State.SendBuffer, Frame.Cursor(), State.SendInstances
 			for _, Player in GetGroupPlayers(GroupName) do

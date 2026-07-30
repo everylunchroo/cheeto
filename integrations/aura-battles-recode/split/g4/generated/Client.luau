@@ -49,7 +49,7 @@ local RuntimeConfig = {
 	UseEmptyInstanceOptimization = true,
 	UseVarints = true,
 	UseBitPacking = true,
-	UseStringDictionaries = false,
+	UseStringDictionaries = true,
 	UseBufferPooling = true,
 	BufferPoolLimit = 64,
 	EnablePacketCapture = false,
@@ -219,10 +219,28 @@ function SerdesFunctions.ReadEVENT_SpectateS2C(): (Player?, string?)
 	return Value1, Value2
 end
 
-function SerdesFunctions.ReadEVENT_TrackS2C(): (any)
+function SerdesFunctions.ReadEVENT_TrackS2C(): ({ Player? })
 	-- Value: TrackS2C
-	State.RecieveInstanceCursor += 1
-	local Value = State.RecieveInstances[State.RecieveInstanceCursor]
+	-- START ARRAY
+	local Length = ReadLength(2)
+	if Length < 0 then error(`Expected "Length" to be larger than 0, got {Length} instead.`) end
+	if Length > 65535 then error(`Expected "Length" to be smaller than 65535, got {Length} instead.`) end
+	local Value = table.create(Length)
+	for Index = 1, Length do
+		-- Item_1: TrackS2C
+		local Item_1
+		State.RecieveInstanceCursor += 1
+		if typeof(State.RecieveInstances[State.RecieveInstanceCursor]) == "Instance" then
+			State.RecieveInstanceCursor -= 1
+			-- Item_1: TrackS2C
+			State.RecieveInstanceCursor += 1
+			Item_1 = State.RecieveInstances[State.RecieveInstanceCursor]
+			if typeof(Item_1) ~= "Instance" then error(`Expected an Instance, got {typeof(Item_1)} instead.`) end
+			if not Item_1:IsA("Player") then error(`Expected an Instance of type "Player", got "{Item_1.ClassName}" instead.`) end
+		end
+		table.insert(Value, Item_1)
+	end
+	-- END ARRAY
 	return Value
 end
 
@@ -750,7 +768,7 @@ local function ProcessUnreliablePacket(Buffer: buffer, Instances: {Instance}?)
 			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "TickSyncS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "TickSyncS2C", Source = "Server", Channel = "Unreliable", Size = Size }) then DropPacket("Server", "Unreliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy("Server", "TickSyncS2C", "Unreliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy("Server", "TickSyncS2C", "Unreliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_TickSyncS2C)
 			if Success ~= true then
 				DropPacket("Server", "Unreliable", "MalformedPacket", Size)
@@ -835,7 +853,7 @@ local Returns = table.freeze({
 		end
 	},
 	TrackS2C = {
-		On = function(Listener: (Value: any) -> ()): () -> ()
+		On = function(Listener: (Value: { Player? }) -> ()): () -> ()
 			local ReleaseListener = RuntimeSupport.RegisterListener("TrackS2C", Listener)
 			table.insert(Events.Reliable[3], Listener)
 			for Index, Arguments in Queue.Reliable[3] do

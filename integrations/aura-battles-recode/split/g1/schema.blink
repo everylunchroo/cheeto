@@ -31,6 +31,18 @@ option MaxDecodeOperations = 100000
 option ReplayWindowSize = 128
 option ReplayStaleSeconds = 30
 
+-- A repeated string is sent once per packet and referenced by id afterwards. This
+-- game sends the same aura and class names constantly (RollAura sends nine at a
+-- time, EquipAura/EquipClass send one per action, TerritoryCells sends a mode
+-- string on every board message), so the table pays for itself immediately.
+option UseStringDictionaries = true
+
+-- Under bandwidth pressure, shed Cosmetic traffic instead of degrading everything
+-- equally. Only events tagged Cosmetic are eligible; the Sec* channel is Critical
+-- and everything untagged is Gameplay, so a heartbeat can never be dropped in
+-- favour of a floating damage number.
+option LowPriorityShedding = true
+
 option EnableHoneypots = true
 
 -- Client-side tamper probes. REPORT-ONLY: ClientShieldKick is false, so a hit
@@ -41,10 +53,31 @@ option EnableClientShield = true
 option ClientShieldKick = false
 option ClientShieldStrict = false
 
+-- Verified field-by-field against the RevengeStrikeFX:Fire{...} call in
+-- CoreModules.RevengeStrike and the reads in Controllers.RevengeStrikeClient.
+-- The largest single payload in the game (13 fields, one per strike), and it was
+-- riding as `unknown` -- i.e. through Roblox's own serialisation.
+struct RevengeData {
+    TargetName: string,
+    TargetPosition: vector,
+    Angle: f32,
+    TilePositions: vector[],
+    Altitude: f32,
+    Distance: f32,
+    Speed: f32,
+    LockLead: f32,
+    BombCount: f32,
+    BombWindow: f32,
+    FallTime: f32,
+    PlayerSpread: f32,
+    TileSpread: f32
+}
+
 event TerritoryCellsS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
+    Risk: Low,
     Data: (f64, buffer, string)
 }
 
@@ -76,14 +109,15 @@ event RevengeStrikeFXS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Priority: Cosmetic,
+    Data: RevengeData
 }
 
 event RollAuraS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
-    Data: unknown
+    Data: string[]
 }
 
 event RegisterKillS2C {
@@ -96,6 +130,7 @@ event PowerGainS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
+    Priority: Cosmetic,
     Data: f64
 }
 
@@ -103,6 +138,7 @@ event AuraGainS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
+    Priority: Cosmetic,
     Data: f64
 }
 
@@ -122,6 +158,7 @@ event EquipClassS2C {
     From: Server,
     Type: Reliable,
     Call: ManyAsync,
+    Risk: High,
     Data: string?
 }
 

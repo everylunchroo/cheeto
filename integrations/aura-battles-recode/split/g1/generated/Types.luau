@@ -42,7 +42,7 @@ local RuntimeConfig = {
 	UseEmptyInstanceOptimization = true,
 	UseVarints = true,
 	UseBitPacking = true,
-	UseStringDictionaries = false,
+	UseStringDictionaries = true,
 	UseBufferPooling = true,
 	BufferPoolLimit = 64,
 	EnablePacketCapture = false,
@@ -4090,6 +4090,7 @@ local Queue: any = {
     Unreliable = table.create(256)
 }
 
+export type RevengeData = { TargetName: string, TargetPosition: Vector3, Angle: number, TilePositions: { Vector3 }, Altitude: number, Distance: number, Speed: number, LockLead: number, BombCount: number, BombWindow: number, FallTime: number, PlayerSpread: number, TileSpread: number }
 
 
 

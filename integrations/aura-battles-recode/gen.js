@@ -62,6 +62,18 @@ option MaxDecodeOperations = 100000
 option ReplayWindowSize = 128
 option ReplayStaleSeconds = 30
 
+-- A repeated string is sent once per packet and referenced by id afterwards. This
+-- game sends the same aura and class names constantly (RollAura sends nine at a
+-- time, EquipAura/EquipClass send one per action, TerritoryCells sends a mode
+-- string on every board message), so the table pays for itself immediately.
+option UseStringDictionaries = true
+
+-- Under bandwidth pressure, shed Cosmetic traffic instead of degrading everything
+-- equally. Only events tagged Cosmetic are eligible; the Sec* channel is Critical
+-- and everything untagged is Gameplay, so a heartbeat can never be dropped in
+-- favour of a floating damage number.
+option LowPriorityShedding = true
+
 option EnableHoneypots = true
 
 -- Client-side tamper probes. REPORT-ONLY: ClientShieldKick is false, so a hit
@@ -83,9 +95,6 @@ option ClientShieldStrict = false
 // crafted packet can make the server allocate.
 const INBOUND_DEFAULTS = { rate: [20, 40], maxBytes: 256 };
 
-// Player-instance array ELEMENTS are optional on purpose. A non-optional
-// Instance(Player) raises a deserialize error and drops the whole packet if a
-// listed player leaves mid-send; raw remotes used to deliver a nil hole.
 // Only the types the schemas still reference. The rest of the payloads ride as
 // `unknown`, which mirrors the live game's `Packet.Any` declarations exactly --
 // behaviour-preserving on purpose. `unknown` falls back to Roblox's own
@@ -99,7 +108,27 @@ const INBOUND_DEFAULTS = { rate: [20, 40], maxBytes: 256 };
 // Instance(Player) raises a deserialize error and drops the whole packet if a
 // listed player leaves mid-send; raw remotes used to deliver a nil hole.
 const TYPES = {
-  1: ``,
+  1: `
+-- Verified field-by-field against the RevengeStrikeFX:Fire{...} call in
+-- CoreModules.RevengeStrike and the reads in Controllers.RevengeStrikeClient.
+-- The largest single payload in the game (13 fields, one per strike), and it was
+-- riding as \`unknown\` -- i.e. through Roblox's own serialisation.
+struct RevengeData {
+    TargetName: string,
+    TargetPosition: vector,
+    Angle: f32,
+    TilePositions: vector[],
+    Altitude: f32,
+    Distance: f32,
+    Speed: f32,
+    LockLead: f32,
+    BombCount: f32,
+    BombWindow: f32,
+    FallTime: f32,
+    PlayerSpread: f32,
+    TileSpread: f32
+}
+`,
   2: ``,
   3: `
 struct ClanPacket { ClanName: string, PlayerList: Instance(Player)?[] }
@@ -142,14 +171,17 @@ const GROUPS = {
         auth: "Session",
         raw: { Risk: "Normal" },
       },
-      RevengeStrikeFX: { s2c: "unknown" },
-      RollAura: { s2c: "unknown" },
+      RevengeStrikeFX: { s2c: "RevengeData", priority: "Cosmetic" },
+      //> AuraCrates sends an array and indexes DataTable[9], so: a list of names.
+      RollAura: { s2c: "string[]" },
       RegisterKill: { s2c: null },
-      PowerGain: { s2c: "f64" },
+      //> Cosmetic: a floating notification. The aura value itself reaches the client
+      //> through attributes and leaderstats regardless, so a shed one costs nothing.
+      PowerGain: { s2c: "f64", priority: "Cosmetic" },
       //> GameHandler fires this on a kill. It was referenced but never declared in
       //> the Packet-era table, so it resolved to nil and `AuraGain:FireClient(...)`
       //> errored on every kill that granted aura. Nothing listens for it yet.
-      AuraGain: { s2c: "f64" },
+      AuraGain: { s2c: "f64", priority: "Cosmetic" },
       //> Bidirectional: the client asks, the server confirms. The s2c side is
       //> OPTIONAL because GameHandler sends `nil` to clear the equipped class --
       //> a non-optional string would drop that packet and leave the UI stuck.
@@ -223,7 +255,9 @@ const GROUPS = {
       //> the Packet-era declaration named a single type, so "STOP" never arrived
       //> and Mode was always nil. Both optional -- Target is nil on a stop.
       Spectate: { s2c: "(Instance(Player)?, string?)" },
-      Track: { s2c: "unknown" },
+      //> trackServer builds a plain array of Players. Elements are OPTIONAL: a listed
+      //> player leaving mid-send would otherwise drop the entire packet.
+      Track: { s2c: "Instance(Player)?[]" },
       //> Fired with no arguments and the listener takes none.
       Untrack: { s2c: null },
       //> Reached through Network:GetRemote by ServerScriptService.Tools.Swap.
@@ -308,7 +342,6 @@ function inboundAttributes(spec) {
   if (spec.policy) s += `,\n    Policy: "${spec.policy}"`;
   if (spec.auth) s += `,\n    Auth: "${spec.auth}"`;
   if (spec.honeypot) s += `,\n    Honeypot: true`;
-  s += emitExtra(spec);
   return s;
 }
 
@@ -317,6 +350,10 @@ function emitEvent(name, dir, from, spec, data) {
   let s = `event ${name}${dir} {\n    From: ${from},\n    Type: ${type},\n    Call: ManyAsync`;
   if (spec.priority) s += `,\n    Priority: ${spec.priority}`;
   if (from === "Client") s += inboundAttributes(spec);
+  //> extra/raw carry direction-agnostic attributes (Risk, Priority, WireId), so they
+  //> are emitted for BOTH directions. They used to sit inside inboundAttributes,
+  //> which meant a server-to-client event silently lost every one of them.
+  s += emitExtra(spec);
   if (data != null) s += `,\n    Data: ${data}`;
   s += `\n}\n\n`;
   return s;
@@ -325,6 +362,7 @@ function emitEvent(name, dir, from, spec, data) {
 function emitFunction(name, spec) {
   let s = `function ${name}Fn {\n    Yield: Coroutine`;
   s += inboundAttributes(spec);
+  s += emitExtra(spec);
   if (spec.data != null) s += `,\n    Data: ${spec.data}`;
   s += `,\n    Return: ${spec.ret}\n}\n\n`;
   return s;

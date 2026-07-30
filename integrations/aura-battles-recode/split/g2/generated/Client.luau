@@ -49,7 +49,7 @@ local RuntimeConfig = {
 	UseEmptyInstanceOptimization = true,
 	UseVarints = true,
 	UseBitPacking = true,
-	UseStringDictionaries = false,
+	UseStringDictionaries = true,
 	UseBufferPooling = true,
 	BufferPoolLimit = 64,
 	EnablePacketCapture = false,
@@ -568,7 +568,7 @@ local function ProcessReliablePacket(Buffer: buffer, Instances: {Instance}?)
 			local EventStart = Frame.At()
 			if not CheckRateLimit("Server", "CratesReadyS2C", 0, 0) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "CratesReadyS2C", Source = "Server", Channel = "Reliable", Size = Size }) then DropPacket("Server", "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy("Server", "CratesReadyS2C", "Reliable", nil, nil, { Risk = nil, CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy("Server", "CratesReadyS2C", "Reliable", nil, nil, { Risk = "Low", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = nil, RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_CratesReadyS2C)
 			if Success ~= true then
 				DropPacket("Server", "Reliable", "MalformedPacket", Size)
