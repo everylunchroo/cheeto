@@ -91,17 +91,82 @@ return function(Network)
 			end
 		end
 
-		--> NOT handled here, and it cannot be: MaxDistance, RequireOwnership,
-		--> RequireTeam, RequireZone, RequireMatch, RequireInventoryOwnership,
-		--> RequireObjectHandle and RequireServerKnownId all describe something in the
-		--> PAYLOAD, and a policy runs before the payload is deserialised. There is
-		--> nothing to measure or look up yet. Enforce those in the event's handler,
-		--> which is the first place that has both the decoded target and the authority
-		--> to refuse it -- do not declare them in gen.js expecting this rule to act on
-		--> them, because it would be a silent no-op.
-		-->
-		--> RequireCharacterState is the exception, and the reason this rule exists: it
-		--> is about the SENDER, which is known before decoding.
+		--> RequireCharacterState is about the SENDER, known before decoding, so it
+		--> belongs here. The payload-dependent constraints (MaxDistance and the other
+		--> Require*) cannot be checked at this point -- the payload has not been
+		--> deserialised yet -- and are handled by the "Validate" middleware below.
+
+		return true
+	end)
+
+	--[[
+		Validate: post-decode middleware, and the only place a constraint about the
+		CONTENT of a packet can be enforced. Policies and BeforeReceive both run before
+		deserialisation, which is why the payload-dependent constraint fields were
+		parsed, handed to policies and then acted on by nothing.
+
+		Context is { Name, Source, Channel, Size, Constraints, Payload }, where Payload
+		is the decoded argument list. Returning false drops the packet before the
+		listener runs and records a ConstraintRejected violation.
+	]]
+	local function PositionOf(Value: any): Vector3?
+		if typeof(Value) ~= "Instance" then
+			return nil
+		end
+
+		if Value:IsA("Player") then
+			local Character = Value.Character
+			local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+			return Root and (Root :: BasePart).Position or nil
+		elseif Value:IsA("BasePart") then
+			return (Value :: BasePart).Position
+		elseif Value:IsA("Model") then
+			local Primary = Value.PrimaryPart or Value:FindFirstChild("HumanoidRootPart")
+			return Primary and (Primary :: BasePart).Position or nil
+		end
+
+		return nil
+	end
+
+	Network:Use("Validate", function(Context)
+		local Constraints = Context.Constraints or {}
+
+		local MaxDistance = Constraints.MaxDistance
+		if MaxDistance and MaxDistance > 0 then
+			local Player = Context.Source
+			if typeof(Player) ~= "Instance" or not Player:IsA("Player") then
+				return false
+			end
+
+			local Character = Player.Character
+			local Root = Character and Character:FindFirstChild("HumanoidRootPart")
+			if not Root then
+				return false
+			end
+
+			--> The payload may name a player, a part or a model. If it names none of
+			--> those there is nothing to measure, and the constraint abstains rather
+			--> than inventing a reason to drop: a distance rule must not silently
+			--> reject an event whose payload simply has no position in it.
+			local Payload = Context.Payload
+			if Payload ~= nil then
+				for Index = 1, (Payload.n or #Payload) do
+					local Position = PositionOf(Payload[Index])
+					if Position then
+						if ((Root :: BasePart).Position - Position).Magnitude > MaxDistance then
+							return false
+						end
+						break
+					end
+				end
+			end
+		end
+
+		--> RequireOwnership / RequireTeam / RequireZone / RequireMatch /
+		--> RequireInventoryOwnership / RequireObjectHandle / RequireServerKnownId are
+		--> reachable here too, and this is where they belong. None are declared by this
+		--> game's schemas, so nothing implements them -- add the check here in the same
+		--> change that declares the field, or it is a silent no-op all over again.
 
 		return true
 	end)

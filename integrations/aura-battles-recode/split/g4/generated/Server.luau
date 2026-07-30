@@ -569,7 +569,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 			if not CheckRateLimit(Player, "SwapRemoteC2S", 5, 10) then RecoverMessage() continue end
 			if not RunHooks("BeforeReceive", { Name = "SwapRemoteC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "MiddlewareRejected", Size) RecoverMessage() continue end
 			if not CheckAuth("Session", { Name = "SwapRemoteC2S", Source = Player, Channel = "Reliable", Size = Size }) then DropPacket(Player, "Reliable", "AuthRejected", Size) RecoverMessage() continue end
-			if not CheckPolicy(Player, "SwapRemoteC2S", "Reliable", "Constraints", nil, { Risk = "High", CooldownSeconds = 0, MaxDistance = 0, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = "Alive", RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
+			if not CheckPolicy(Player, "SwapRemoteC2S", "Reliable", "Constraints", nil, { Risk = "High", CooldownSeconds = 0, MaxDistance = 250, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = "Alive", RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Size) then RecoverMessage() continue end
 			local Success, Value = pcall(SerdesFunctions.ReadEVENT_SwapRemoteC2S)
 			if Success ~= true then
 				DropPacket(Player, "Reliable", "MalformedPacket", Size)
@@ -582,6 +582,7 @@ local function ProcessReliablePacket(Player: Player, Buffer: buffer, Instances: 
 				RecoverMessage() continue
 			end
 			if not RuntimeSupport.ValidateDecodedPayload("SwapRemoteC2S", Player, "Reliable", table.pack(Value), Size) then RecoverMessage() continue end
+			if not RunHooks("Validate", { Name = "SwapRemoteC2S", Source = Player, Channel = "Reliable", Size = Size, Constraints = { Risk = "High", CooldownSeconds = 0, MaxDistance = 250, RequireOwnership = false, RequireTeam = nil, RequireZone = nil, RequireMatch = nil, RequireInventoryOwnership = false, RequireCharacterState = "Alive", RequireObjectHandle = false, RequireServerKnownId = false, Idempotency = false }, Payload = table.pack(Value) }) then DropPacket(Player, "Reliable", "ConstraintRejected", Size) RecoverMessage() continue end
 			TrackEventReceive("SwapRemoteC2S", "Reliable", Frame.At() - EventStart, Player, table.pack(Value))
 			if Frame.HasPredictionId() then
 				Load(PlayersMap[Player])

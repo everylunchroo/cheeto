@@ -227,13 +227,20 @@ const GROUPS = {
       //> Fired with no arguments and the listener takes none.
       Untrack: { s2c: null },
       //> Reached through Network:GetRemote by ServerScriptService.Tools.Swap.
+      //>
+      //> RequireCharacterState is enforced by the "Constraints" policy (a superset of
+      //> HasCharacter, which this used to declare). MaxDistance is enforced by the
+      //> "Validate" middleware -- it CANNOT be done in a policy, because policies run
+      //> ahead of deserialisation and the target has not been decoded yet. 250 is well
+      //> past anything reachable in play, so it catches a teleport-swap rather than
+      //> second-guessing the tool's own tighter radius check.
       SwapRemote: {
         c2s: "Instance(Player)",
         rate: [5, 10],
         policy: "Constraints",
         auth: "Session",
         raw: { Risk: "High" },
-        extra: { RequireCharacterState: "Alive" },
+        extra: { RequireCharacterState: "Alive", MaxDistance: 250 },
       },
       TickSync: { c2s: null, s2c: "f64", unreliable: true, rate: [5, 10], raw: { Risk: "Low" } },
       //> Handshake must not be spammable: each one mints a new session. The 1s

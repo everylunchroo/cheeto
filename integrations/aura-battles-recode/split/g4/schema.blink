@@ -87,6 +87,7 @@ event SwapRemoteC2S {
     Policy: "Constraints",
     Auth: "Session",
     RequireCharacterState: "Alive",
+    MaxDistance: 250,
     Risk: High,
     Data: Instance(Player)
 }

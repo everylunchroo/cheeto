@@ -113,6 +113,8 @@ local NetworkFolder = ReplicatedStorage:WaitForChild("NetworkFolder")
 ]]
 local PendingAuth: { [string]: (any) -> boolean } = {}
 local PendingPolicies: { [string]: (any) -> (boolean, string?) } = {}
+--> Middleware is a list, not a map: several hooks can share a name.
+local PendingHooks: { { Name: string, Callback: (any) -> any } } = {}
 
 local Modules = {}
 local function GetModule(Group: number)
@@ -136,6 +138,9 @@ local function GetModule(Group: number)
 		end
 		for Name, Callback in PendingPolicies do
 			Module.Security.RegisterPolicy(Name, Callback)
+		end
+		for _, Entry in PendingHooks do
+			Module.Use(Entry.Name, Entry.Callback)
 		end
 	end
 
@@ -302,6 +307,35 @@ local function Network_GetFunction(_, Name: string)
 
 	FunctionCache[Name] = Proxy
 	return Proxy
+end
+
+--[[
+	Middleware, fanned out across every generated module and recorded so a module
+	built later picks it up too -- same ordering guarantee as policies and auth.
+
+	The hook that matters here is "Validate": it runs AFTER deserialization and can
+	reject, which is the only point where a constraint about the packet's CONTENT can
+	be enforced. Policies run before the payload exists.
+]]
+local function Network_Use(_, Name: string, Callback: (any) -> any)
+	table.insert(PendingHooks, { Name = Name, Callback = Callback })
+
+	local Releases = {}
+	for _, Module in Modules do
+		table.insert(Releases, Module.Use(Name, Callback))
+	end
+
+	return function()
+		for Index = #PendingHooks, 1, -1 do
+			if PendingHooks[Index].Callback == Callback then
+				table.remove(PendingHooks, Index)
+			end
+		end
+		for _, Release in Releases do
+			Release()
+		end
+		table.clear(Releases)
+	end
 end
 
 --> Lets a caller tell an event from a function without catching an error, which
@@ -522,6 +556,7 @@ Network.IsEvent = Network_IsEvent
 Network.EndpointNames = Network_EndpointNames
 Network.RegisterPolicy = Network_RegisterPolicy
 Network.UseAuth = Network_UseAuth
+Network.Use = Network_Use
 Network.Kill = Network_Kill
 Network.Unkill = Network_Unkill
 Network.OnViolation = Network_OnViolation
