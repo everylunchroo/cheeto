@@ -1,0 +1,35 @@
+{
+	"protocol": 2,
+	"schemaVersion": 1,
+	"minimumSchemaVersion": 1,
+	"schemaHash": "schema-1",
+	"compatibility": "strict-v2-schema-hash",
+	"options": {
+		"securityProfile": "Competitive",
+		"requirePolicies": true,
+		"maxReliablePacketBytes": 131072,
+		"maxUnreliablePacketBytes": 1200
+	},
+	"wireIds": {
+		"Community_OpenS2C": { "id": 3010, "kind": "Event", "deprecated": false, "reserved": false },
+		"Community_RequestFn": { "id": 3020, "kind": "Function", "deprecated": false, "reserved": false },
+		"Community_State": { "id": 3030, "kind": "Channel", "deprecated": false, "reserved": false },
+		"Onboarding_ActionC2S": { "id": 3040, "kind": "Event", "deprecated": false, "reserved": false },
+		"Onboarding_Progress": { "id": 3050, "kind": "Channel", "deprecated": false, "reserved": false },
+		"Build_BuildAndStuffC2S": { "id": 3060, "kind": "Event", "deprecated": false, "reserved": false },
+		"Build_PasteFn": { "id": 3070, "kind": "Function", "deprecated": false, "reserved": false },
+		"Build_RevertFn": { "id": 3080, "kind": "Function", "deprecated": false, "reserved": false },
+		"Build_RevertVersionsS2C": { "id": 3090, "kind": "Event", "deprecated": false, "reserved": false },
+		"Build_OpenSlotsS2C": { "id": 3100, "kind": "Event", "deprecated": false, "reserved": false },
+		"Build_RequestSlotChangeC2S": { "id": 3110, "kind": "Event", "deprecated": false, "reserved": false },
+		"Build_ChangeSignTextFn": { "id": 3120, "kind": "Function", "deprecated": false, "reserved": false },
+		"Rules_SettingChangeC2S": { "id": 3130, "kind": "Event", "deprecated": false, "reserved": false },
+		"Piano_PlayC2S": { "id": 3140, "kind": "Event", "deprecated": false, "reserved": false },
+		"Piano_PlayS2C": { "id": 3141, "kind": "Event", "deprecated": false, "reserved": false },
+		"Weather_LightningS2C": { "id": 3150, "kind": "Event", "deprecated": false, "reserved": false },
+		"Honeypot_RequestNewRulesStatusC2S": { "id": 3160, "kind": "Event", "deprecated": false, "reserved": false },
+		"Honeypot_SaveNewRulesAgreementC2S": { "id": 3170, "kind": "Event", "deprecated": false, "reserved": false }
+	},
+	"typeHashes": {
+	}
+}

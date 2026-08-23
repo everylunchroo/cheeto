@@ -1,0 +1,300 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
+option RemoteScope = "ServerAdmin3"
+option ProtocolVersion = 2
+option EnableProtocolHandshake = true
+option Version = 1
+option MinimumSchemaVersion = 1
+option SecurityProfile = Competitive
+option SecurityPreset = Maximum
+option StrictProduction = true
+option RequirePolicies = true
+option MaxPacketBytes = 131072
+option MaxReliablePacketBytes = 131072
+option MaxUnreliablePacketBytes = 1200
+option RateLimitPerSecond = 60
+option RateLimitBurst = 120
+option MaxQueuedEvents = 256
+option MaxPendingInvokes = 64
+option InvokeTimeoutSeconds = 10
+option ReliableFragmentBytes = 32768
+option MaxInFlightFragments = 64
+option FragmentTimeoutSeconds = 8
+option MaxQueuedBytes = 1048576
+option MaxBurstBytes = 262144
+option LowPriorityShedding = true
+option ReplayWindowSize = 256
+option ReplayStaleSeconds = 20
+option MaxDecodeOperations = 30000
+option MaxPayloadDepth = 10
+option MaxPayloadStringBytes = 8192
+option MaxTableKeys = 512
+option ExposeMetrics = true
+option EnableMiddleware = true
+option EnablePrediction = true
+option EnableStateChannels = true
+option UseEmptyInstanceOptimization = true
+option UseVarints = true
+option UseBitPacking = true
+option UseStringDictionaries = true
+option UseBufferPooling = true
+option BufferPoolLimit = 96
+option EnablePacketCapture = true
+option NoRawCaptureInProduction = true
+option CaptureRedactions = "Token,Secret,Password,Code,Webhook,Key,Capability,Signature"
+option CaptureLimit = 512
+option EnableInspector = true
+option EnableReplicationAdapters = true
+option EnableMicroProfiler = true
+option EnableHoneypots = true
+option EnableClientShield = false
+option ClientShieldStrict = false
+option ClientShieldKick = false
+option ClientShieldProbeIntervalSeconds = 1.25
+option ClientShieldReportCooldownSeconds = 2
+option ClientShieldScoreThreshold = 14
+option EnableRemoteNameRotation = true
+option RemoteNameRotationSeconds = 45
+option EnableRemoteDecoys = true
+option RemoteDecoyCount = 2
+option SyncValidation = false
+option WriteValidations = false
+
+event Community_OpenS2C {
+    WireId: 3010,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+function Community_RequestFn {
+    WireId: 3020,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "ReadOnlyQuery",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+channel Community_State {
+    WireId: 3030,
+    Scope: Player,
+    TickRate: 20,
+    Delta: true,
+    Data: unknown,
+    MaxQueuedEvents: 128
+}
+
+event Onboarding_ActionC2S {
+    WireId: 3040,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "OnboardingAction",
+    RateLimitPerSecond: 8,
+    RateLimitBurst: 16,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    Data: unknown
+}
+
+channel Onboarding_Progress {
+    WireId: 3050,
+    Scope: Player,
+    TickRate: 20,
+    Delta: true,
+    Data: unknown,
+    MaxQueuedEvents: 128
+}
+
+event Build_BuildAndStuffC2S {
+    WireId: 3060,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "BuildMutation",
+    RateLimitPerSecond: 20,
+    RateLimitBurst: 40,
+    MaxPacketBytes: 16384,
+    Auth: "Session",
+    Data: unknown
+}
+
+function Build_PasteFn {
+    WireId: 3070,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "BuildMutation",
+    RateLimitPerSecond: 5,
+    RateLimitBurst: 10,
+    MaxPacketBytes: 32768,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+function Build_RevertFn {
+    WireId: 3080,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "BuildMutation",
+    RateLimitPerSecond: 4,
+    RateLimitBurst: 8,
+    MaxPacketBytes: 4096,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+event Build_RevertVersionsS2C {
+    WireId: 3090,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Build_OpenSlotsS2C {
+    WireId: 3100,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Build_RequestSlotChangeC2S {
+    WireId: 3110,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "BuildMutation",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+function Build_ChangeSignTextFn {
+    WireId: 3120,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "BuildMutation",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+event Rules_SettingChangeC2S {
+    WireId: 3130,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "RulesMutation",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Piano_PlayC2S {
+    WireId: 3140,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Policy: "CharacterInteraction",
+    RateLimitPerSecond: 30,
+    RateLimitBurst: 60,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Data: unknown
+}
+
+event Piano_PlayS2C {
+    WireId: 3141,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Weather_LightningS2C {
+    WireId: 3150,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Cosmetic,
+    Data: unknown
+}
+
+event Honeypot_RequestNewRulesStatusC2S {
+    WireId: 3160,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Critical,
+    Policy: "Honeypot",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Data: unknown
+}
+
+event Honeypot_SaveNewRulesAgreementC2S {
+    WireId: 3170,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Critical,
+    Policy: "Honeypot",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Data: unknown
+}
+

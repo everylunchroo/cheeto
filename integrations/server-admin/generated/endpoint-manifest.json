@@ -1,0 +1,1820 @@
+{
+  "version": 1,
+  "groups": 5,
+  "endpoints": [
+    {
+      "name": "Core_BuildSlotOwnership",
+      "group": 1,
+      "wireId": 1010,
+      "kind": "channel",
+      "tree": [
+        "BuildSlotOwnershipChanged"
+      ],
+      "scope": "Player",
+      "tickRate": 20,
+      "delta": true
+    },
+    {
+      "name": "Delivery_CommandCatalog",
+      "group": 1,
+      "wireId": 1020,
+      "kind": "function",
+      "tree": [
+        "ClientDelivery",
+        "CommandCatalog"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 131072,
+      "policy": "UIRequest",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "returnData": "string(0..131072)",
+      "directReturn": true
+    },
+    {
+      "name": "Delivery_RequestUI",
+      "group": 1,
+      "wireId": 1030,
+      "kind": "function",
+      "tree": [
+        "ClientDelivery",
+        "RequestUI"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 512,
+      "policy": "UIRequest",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Identity_GetChatTag",
+      "group": 1,
+      "wireId": 1040,
+      "kind": "function",
+      "tree": [
+        "GetChatTag"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 256,
+      "policy": "ReadOnlyQuery",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Identity_GetGlobalLeaderboard",
+      "group": 1,
+      "wireId": 1050,
+      "kind": "function",
+      "tree": [
+        "GetGlobalLeaderboard"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 256,
+      "policy": "ReadOnlyQuery",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Identity_GetPlayerInfo",
+      "group": 1,
+      "wireId": 1060,
+      "kind": "function",
+      "tree": [
+        "GetPlayerInfo"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 256,
+      "policy": "ReadOnlyQuery",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "reverse": "Identity_PlayerInfoPush"
+    },
+    {
+      "name": "Identity_PlayerInfoPush",
+      "group": 1,
+      "wireId": 1070,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Admin_GlobalBanAnnounce",
+      "group": 1,
+      "wireId": 1080,
+      "kind": "event",
+      "tree": [
+        "GlobalBanAnnounce"
+      ],
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 1024,
+      "policy": "AdminCommand",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Admin_SendBackMessages",
+      "group": 1,
+      "wireId": 1090,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "SendBackMessages"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Moderation",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Admin_GlobalAnnouncement",
+      "group": 1,
+      "wireId": 1100,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "GlobalAnnouncement"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Moderation",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Admin_NewAdminNotification",
+      "group": 1,
+      "wireId": 1110,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "NewAdminNotification"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Admin_OpenCommandsGui",
+      "group": 1,
+      "wireId": 1120,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "OpenCommandsGui"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Admin_JoinServer",
+      "group": 1,
+      "wireId": 1130,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "JoinServer"
+      ],
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 512,
+      "policy": "TeleportRequest",
+      "auth": "Session",
+      "risk": "Teleport",
+      "priority": "Critical",
+      "c2s": true,
+      "s2c": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Admin_GetCommands",
+      "group": 1,
+      "wireId": 1140,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "GetCommands"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 128,
+      "policy": "ReadOnlyQuery",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Admin_GetServerList",
+      "group": 1,
+      "wireId": 1150,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "GetServerList"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 256,
+      "policy": "ReadOnlyQuery",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Admin_JoinEventServer",
+      "group": 1,
+      "wireId": 1160,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "JoinEventServer"
+      ],
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 512,
+      "policy": "TeleportRequest",
+      "auth": "Session",
+      "risk": "Teleport",
+      "priority": "Critical",
+      "idempotency": true,
+      "reverse": "Admin_JoinEventPrompt"
+    },
+    {
+      "name": "Admin_JoinEventPrompt",
+      "group": 1,
+      "wireId": 1170,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Teleport",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "System_PingProbe",
+      "group": 1,
+      "wireId": 1180,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "System_PingReply",
+      "group": 1,
+      "wireId": 1190,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        4,
+        8
+      ],
+      "maxBytes": 128,
+      "policy": "ProbeReply",
+      "auth": null,
+      "risk": "ServerState",
+      "priority": "Critical",
+      "c2s": true
+    },
+    {
+      "name": "System_FpsProbe",
+      "group": 1,
+      "wireId": 1200,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "System_FpsReply",
+      "group": 1,
+      "wireId": 1210,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        4,
+        8
+      ],
+      "maxBytes": 128,
+      "policy": "ProbeReply",
+      "auth": null,
+      "risk": "ServerState",
+      "priority": "Critical",
+      "c2s": true
+    },
+    {
+      "name": "SecHello",
+      "group": 1,
+      "wireId": 1220,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 64,
+      "policy": "SecurityHandshake",
+      "auth": null,
+      "risk": "Admin",
+      "priority": "Critical",
+      "c2s": true,
+      "packed": false,
+      "data": null,
+      "cooldown": 0.5
+    },
+    {
+      "name": "SecChallenge",
+      "group": 1,
+      "wireId": 1230,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true,
+      "packed": false,
+      "data": "(string(1..96), string(1..96))"
+    },
+    {
+      "name": "SecReport",
+      "group": 1,
+      "wireId": 1240,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        8,
+        16
+      ],
+      "maxBytes": 512,
+      "policy": "SecurityReport",
+      "auth": null,
+      "risk": "Admin",
+      "priority": "Critical",
+      "c2s": true,
+      "packed": false,
+      "data": "SecReportData"
+    },
+    {
+      "name": "SecControl",
+      "group": 1,
+      "wireId": 1250,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true,
+      "packed": false,
+      "data": "(string(1..32), f64)"
+    },
+    {
+      "name": "Progress_BattlePassClaim",
+      "group": 2,
+      "wireId": 2010,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "BattlePassClaim"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "RewardClaim",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Progress_BattlePassUpdate",
+      "group": 2,
+      "wireId": 2020,
+      "kind": "channel",
+      "tree": [
+        "RemoteEvents",
+        "BattlePassUpdate"
+      ],
+      "scope": "Player",
+      "tickRate": 20,
+      "delta": true
+    },
+    {
+      "name": "Progress_DailyLoginClaim",
+      "group": 2,
+      "wireId": 2030,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "DailyLoginClaim"
+      ],
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 256,
+      "policy": "RewardClaim",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "cooldown": 0.5,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Progress_DailyLoginUpdate",
+      "group": 2,
+      "wireId": 2040,
+      "kind": "channel",
+      "tree": [
+        "RemoteEvents",
+        "DailyLoginUpdate"
+      ],
+      "scope": "Player",
+      "tickRate": 20,
+      "delta": true
+    },
+    {
+      "name": "Progress_RewardClaim",
+      "group": 2,
+      "wireId": 2050,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "RewardClaim"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "RewardClaim",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Progress_RewardUpdate",
+      "group": 2,
+      "wireId": 2060,
+      "kind": "channel",
+      "tree": [
+        "RemoteEvents",
+        "RewardUpdate"
+      ],
+      "scope": "Player",
+      "tickRate": 20,
+      "delta": true
+    },
+    {
+      "name": "Progress_RewardedAd",
+      "group": 2,
+      "wireId": 2070,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "RewardedAdEvent"
+      ],
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 512,
+      "policy": "MarketplaceRequest",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "s2c": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Progress_DealsOffer",
+      "group": 2,
+      "wireId": 2080,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "DealsOffer"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Progress_TimedReward",
+      "group": 2,
+      "wireId": 2090,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "TimedReward"
+      ],
+      "rate": [
+        4,
+        8
+      ],
+      "maxBytes": 512,
+      "policy": "RewardClaim",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "idempotency": true
+    },
+    {
+      "name": "Progress_RedeemCode",
+      "group": 2,
+      "wireId": 2100,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "RedeemCode"
+      ],
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 512,
+      "policy": "RewardClaim",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "cooldown": 0.5,
+      "idempotency": true
+    },
+    {
+      "name": "Inventory_SkinsAction",
+      "group": 2,
+      "wireId": 2110,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "SkinsAction"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 2048,
+      "policy": "InventoryMutation",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Critical",
+      "idempotency": true
+    },
+    {
+      "name": "Cosmetic_PaintCustomColors",
+      "group": 2,
+      "wireId": 2120,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "PaintCustomColors"
+      ],
+      "rate": [
+        8,
+        16
+      ],
+      "maxBytes": 2048,
+      "policy": "CosmeticMutation",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Gameplay",
+      "idempotency": true
+    },
+    {
+      "name": "Purchase_GiftPlayerSelect",
+      "group": 2,
+      "wireId": 2130,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "GiftPlayerSelect"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "MarketplaceRequest",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Purchase_Duplicate",
+      "group": 2,
+      "wireId": 2140,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "PurchaseDuplicateEvent"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "MarketplaceRequest",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Purchase_Particle",
+      "group": 2,
+      "wireId": 2150,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "PurchaseParticleEvent"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "MarketplaceRequest",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Purchase_Rotate",
+      "group": 2,
+      "wireId": 2160,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "PurchaseRotateEvent"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "MarketplaceRequest",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Purchase_Spray",
+      "group": 2,
+      "wireId": 2170,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "PurchaseSprayEvent"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "MarketplaceRequest",
+      "auth": "Session",
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Honeypot_PurchaseEvent",
+      "group": 2,
+      "wireId": 2180,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 256,
+      "policy": "Honeypot",
+      "auth": null,
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "honeypot": true
+    },
+    {
+      "name": "Honeypot_TestAnimationReveal",
+      "group": 2,
+      "wireId": 2190,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 256,
+      "policy": "Honeypot",
+      "auth": null,
+      "risk": "Cosmetic",
+      "priority": "Critical",
+      "c2s": true,
+      "honeypot": true
+    },
+    {
+      "name": "Honeypot_ConvertTimeToOrbs",
+      "group": 2,
+      "wireId": 2200,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 256,
+      "policy": "Honeypot",
+      "auth": null,
+      "risk": "Marketplace",
+      "priority": "Critical",
+      "c2s": true,
+      "honeypot": true
+    },
+    {
+      "name": "Community_Open",
+      "group": 3,
+      "wireId": 3010,
+      "kind": "event",
+      "tree": [
+        "CommunityMaps",
+        "Open"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Community_Request",
+      "group": 3,
+      "wireId": 3020,
+      "kind": "function",
+      "tree": [
+        "CommunityMaps",
+        "Request"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 512,
+      "policy": "ReadOnlyQuery",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Community_State",
+      "group": 3,
+      "wireId": 3030,
+      "kind": "channel",
+      "tree": [
+        "CommunityMaps",
+        "State"
+      ],
+      "scope": "Player",
+      "tickRate": 20,
+      "delta": true
+    },
+    {
+      "name": "Onboarding_Action",
+      "group": 3,
+      "wireId": 3040,
+      "kind": "event",
+      "tree": [
+        "OnboardingTutorial",
+        "Action"
+      ],
+      "rate": [
+        8,
+        16
+      ],
+      "maxBytes": 1024,
+      "policy": "OnboardingAction",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "c2s": true,
+      "predict": true
+    },
+    {
+      "name": "Onboarding_Progress",
+      "group": 3,
+      "wireId": 3050,
+      "kind": "channel",
+      "tree": [
+        "OnboardingTutorial",
+        "Progress"
+      ],
+      "scope": "Player",
+      "tickRate": 20,
+      "delta": true
+    },
+    {
+      "name": "Build_BuildAndStuff",
+      "group": 3,
+      "wireId": 3060,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "buildandstuff"
+      ],
+      "rate": [
+        20,
+        40
+      ],
+      "maxBytes": 16384,
+      "policy": "BuildMutation",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true,
+      "predict": true
+    },
+    {
+      "name": "Build_Paste",
+      "group": 3,
+      "wireId": 3070,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "Paste"
+      ],
+      "rate": [
+        5,
+        10
+      ],
+      "maxBytes": 32768,
+      "policy": "BuildMutation",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "idempotency": true
+    },
+    {
+      "name": "Build_Revert",
+      "group": 3,
+      "wireId": 3080,
+      "kind": "function",
+      "tree": [
+        "RemoteFunctions",
+        "Revert"
+      ],
+      "rate": [
+        4,
+        8
+      ],
+      "maxBytes": 4096,
+      "policy": "BuildMutation",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "idempotency": true
+    },
+    {
+      "name": "Build_RevertVersions",
+      "group": 3,
+      "wireId": 3090,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "RevertVersions"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Build_OpenSlots",
+      "group": 3,
+      "wireId": 3100,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "OpenSlots"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Build_RequestSlotChange",
+      "group": 3,
+      "wireId": 3110,
+      "kind": "event",
+      "tree": [
+        "RequestBuildSlotChange"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "BuildMutation",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Build_ChangeSignText",
+      "group": 3,
+      "wireId": 3120,
+      "kind": "function",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 1024,
+      "policy": "BuildMutation",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "idempotency": true
+    },
+    {
+      "name": "Rules_SettingChange",
+      "group": 3,
+      "wireId": 3130,
+      "kind": "event",
+      "tree": [
+        "RulesRemotes",
+        "RequestSettingChange"
+      ],
+      "rate": [
+        6,
+        12
+      ],
+      "maxBytes": 1024,
+      "policy": "RulesMutation",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "c2s": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Piano_Play",
+      "group": 3,
+      "wireId": 3140,
+      "kind": "event",
+      "tree": [
+        "Workspace",
+        "GlobalPianoConnector"
+      ],
+      "rate": [
+        30,
+        60
+      ],
+      "maxBytes": 512,
+      "policy": "CharacterInteraction",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Gameplay",
+      "c2s": true,
+      "s2c": true
+    },
+    {
+      "name": "Weather_Lightning",
+      "group": 3,
+      "wireId": 3150,
+      "kind": "event",
+      "tree": [
+        "DynamicWeather",
+        "Events",
+        "Lightning"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Cosmetic",
+      "s2c": true
+    },
+    {
+      "name": "Honeypot_RequestNewRulesStatus",
+      "group": 3,
+      "wireId": 3160,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 256,
+      "policy": "Honeypot",
+      "auth": null,
+      "risk": "ServerState",
+      "priority": "Critical",
+      "c2s": true,
+      "honeypot": true
+    },
+    {
+      "name": "Honeypot_SaveNewRulesAgreement",
+      "group": 3,
+      "wireId": 3170,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        2,
+        4
+      ],
+      "maxBytes": 256,
+      "policy": "Honeypot",
+      "auth": null,
+      "risk": "ServerState",
+      "priority": "Critical",
+      "c2s": true,
+      "honeypot": true
+    },
+    {
+      "name": "Presentation_Color",
+      "group": 4,
+      "wireId": 4010,
+      "kind": "event",
+      "tree": [
+        "Color"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Cosmetic",
+      "s2c": true
+    },
+    {
+      "name": "Admin_ControlRemote",
+      "group": 4,
+      "wireId": 4020,
+      "kind": "event",
+      "tree": [
+        "ControlRemote"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Admin_BecomeControlled",
+      "group": 4,
+      "wireId": 4030,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "BecomeControlled"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Admin_ControlThings",
+      "group": 4,
+      "wireId": 4040,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "ControlThings"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_Blur",
+      "group": 4,
+      "wireId": 4050,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "Blur"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Cosmetic",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_ConvertOpen",
+      "group": 4,
+      "wireId": 4060,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "ConvertOpen"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_Deaf",
+      "group": 4,
+      "wireId": 4070,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "DeafEvent"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Moderation",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_CameraFix",
+      "group": 4,
+      "wireId": 4080,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "FIX MY CAMERA NOW YOU NOOB!"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_FreezeFix",
+      "group": 4,
+      "wireId": 4090,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "FIX MY FREEZE POSITION OMG U CANT GET NUN RIGHT!"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_FOV",
+      "group": 4,
+      "wireId": 4100,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "FOV"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_ForceFirstPerson",
+      "group": 4,
+      "wireId": 4110,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "ForceFirstPerson"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_ForceFirstPersonEvent",
+      "group": 4,
+      "wireId": 4120,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "ForceFirstPersonEvent"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_Haunt",
+      "group": 4,
+      "wireId": 4130,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "HauntEvent"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_POV",
+      "group": 4,
+      "wireId": 4140,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "POV"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Admin",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_Timer",
+      "group": 4,
+      "wireId": 4150,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "Timer"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_ChatTip",
+      "group": 4,
+      "wireId": 4160,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "ChatTipSystem"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Moderation",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Presentation_AFK",
+      "group": 4,
+      "wireId": 4170,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "AFKUpdate"
+      ],
+      "rate": [
+        8,
+        16
+      ],
+      "maxBytes": 256,
+      "policy": "AFKUpdate",
+      "auth": "Session",
+      "risk": "ServerState",
+      "priority": "Gameplay",
+      "c2s": true
+    },
+    {
+      "name": "Vote_UIUpdate",
+      "group": 4,
+      "wireId": 4180,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "VoteKickUIUpdate"
+      ],
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Moderation",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Vote_Vote",
+      "group": 4,
+      "wireId": 4190,
+      "kind": "event",
+      "tree": [
+        "RemoteEvents",
+        "VoteKickVote"
+      ],
+      "rate": [
+        3,
+        6
+      ],
+      "maxBytes": 512,
+      "policy": "VoteKick",
+      "auth": "Session",
+      "risk": "Moderation",
+      "priority": "Critical",
+      "c2s": true,
+      "s2c": true,
+      "idempotency": true,
+      "predict": true
+    },
+    {
+      "name": "Tool_Input",
+      "group": 5,
+      "wireId": 5010,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        30,
+        60
+      ],
+      "maxBytes": 2048,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true
+    },
+    {
+      "name": "Tool_Action",
+      "group": 5,
+      "wireId": 5020,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        20,
+        40
+      ],
+      "maxBytes": 4096,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true,
+      "s2c": true,
+      "predict": true
+    },
+    {
+      "name": "Tool_Aim",
+      "group": 5,
+      "wireId": 5030,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        45,
+        90
+      ],
+      "maxBytes": 1024,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true,
+      "unreliable": true,
+      "reliabilityMode": "Latest",
+      "coalesceKey": "tool-aim"
+    },
+    {
+      "name": "Tool_Click",
+      "group": 5,
+      "wireId": 5040,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        15,
+        30
+      ],
+      "maxBytes": 1024,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true
+    },
+    {
+      "name": "Tool_MousePosition",
+      "group": 5,
+      "wireId": 5050,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        45,
+        90
+      ],
+      "maxBytes": 1024,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true,
+      "unreliable": true,
+      "reliabilityMode": "Latest",
+      "coalesceKey": "tool-mouse"
+    },
+    {
+      "name": "Tool_CharacterSound",
+      "group": 5,
+      "wireId": 5060,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        20,
+        40
+      ],
+      "maxBytes": 512,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Gameplay",
+      "c2s": true
+    },
+    {
+      "name": "Tool_SetIcon",
+      "group": 5,
+      "wireId": 5070,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 8192,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Cosmetic",
+      "priority": "Cosmetic",
+      "s2c": true
+    },
+    {
+      "name": "Tool_ClientControlRequest",
+      "group": 5,
+      "wireId": 5080,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 4096,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Critical",
+      "s2c": true
+    },
+    {
+      "name": "Tool_ClientControlReply",
+      "group": 5,
+      "wireId": 5090,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 4096,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Critical",
+      "c2s": true
+    },
+    {
+      "name": "Tool_ServerControl",
+      "group": 5,
+      "wireId": 5100,
+      "kind": "function",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 4096,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay"
+    },
+    {
+      "name": "Tool_MouseLocationRequest",
+      "group": 5,
+      "wireId": 5110,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        12,
+        24
+      ],
+      "maxBytes": 2048,
+      "policy": "AuthenticatedPlayer",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "s2c": true
+    },
+    {
+      "name": "Tool_MouseLocationReply",
+      "group": 5,
+      "wireId": 5120,
+      "kind": "event",
+      "tree": null,
+      "rate": [
+        30,
+        60
+      ],
+      "maxBytes": 2048,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "c2s": true
+    },
+    {
+      "name": "Tool_ChangeText",
+      "group": 5,
+      "wireId": 5130,
+      "kind": "function",
+      "tree": null,
+      "rate": [
+        4,
+        8
+      ],
+      "maxBytes": 1024,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "idempotency": true
+    },
+    {
+      "name": "Tool_SyncAPI",
+      "group": 5,
+      "wireId": 5140,
+      "kind": "function",
+      "tree": null,
+      "rate": [
+        20,
+        40
+      ],
+      "maxBytes": 32768,
+      "policy": "ToolCapability",
+      "auth": "Session",
+      "risk": "Inventory",
+      "priority": "Gameplay",
+      "idempotency": true
+    }
+  ]
+}

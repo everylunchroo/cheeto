@@ -1,0 +1,277 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
+option RemoteScope = "ServerAdmin4"
+option ProtocolVersion = 2
+option EnableProtocolHandshake = true
+option Version = 1
+option MinimumSchemaVersion = 1
+option SecurityProfile = Competitive
+option SecurityPreset = Maximum
+option StrictProduction = true
+option RequirePolicies = true
+option MaxPacketBytes = 131072
+option MaxReliablePacketBytes = 131072
+option MaxUnreliablePacketBytes = 1200
+option RateLimitPerSecond = 60
+option RateLimitBurst = 120
+option MaxQueuedEvents = 256
+option MaxPendingInvokes = 64
+option InvokeTimeoutSeconds = 10
+option ReliableFragmentBytes = 32768
+option MaxInFlightFragments = 64
+option FragmentTimeoutSeconds = 8
+option MaxQueuedBytes = 1048576
+option MaxBurstBytes = 262144
+option LowPriorityShedding = true
+option ReplayWindowSize = 256
+option ReplayStaleSeconds = 20
+option MaxDecodeOperations = 30000
+option MaxPayloadDepth = 10
+option MaxPayloadStringBytes = 8192
+option MaxTableKeys = 512
+option ExposeMetrics = true
+option EnableMiddleware = true
+option EnablePrediction = true
+option EnableStateChannels = true
+option UseEmptyInstanceOptimization = true
+option UseVarints = true
+option UseBitPacking = true
+option UseStringDictionaries = true
+option UseBufferPooling = true
+option BufferPoolLimit = 96
+option EnablePacketCapture = true
+option NoRawCaptureInProduction = true
+option CaptureRedactions = "Token,Secret,Password,Code,Webhook,Key,Capability,Signature"
+option CaptureLimit = 512
+option EnableInspector = true
+option EnableReplicationAdapters = true
+option EnableMicroProfiler = true
+option EnableHoneypots = true
+option EnableClientShield = false
+option ClientShieldStrict = false
+option ClientShieldKick = false
+option ClientShieldProbeIntervalSeconds = 1.25
+option ClientShieldReportCooldownSeconds = 2
+option ClientShieldScoreThreshold = 14
+option EnableRemoteNameRotation = true
+option RemoteNameRotationSeconds = 45
+option EnableRemoteDecoys = true
+option RemoteDecoyCount = 2
+option SyncValidation = false
+option WriteValidations = false
+
+event Presentation_ColorS2C {
+    WireId: 4010,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Cosmetic,
+    Data: unknown
+}
+
+event Admin_ControlRemoteS2C {
+    WireId: 4020,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Admin_BecomeControlledS2C {
+    WireId: 4030,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Admin_ControlThingsS2C {
+    WireId: 4040,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Presentation_BlurS2C {
+    WireId: 4050,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Cosmetic,
+    Data: unknown
+}
+
+event Presentation_ConvertOpenS2C {
+    WireId: 4060,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_DeafS2C {
+    WireId: 4070,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Presentation_CameraFixS2C {
+    WireId: 4080,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Presentation_FreezeFixS2C {
+    WireId: 4090,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Presentation_FOVS2C {
+    WireId: 4100,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_ForceFirstPersonS2C {
+    WireId: 4110,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_ForceFirstPersonEventS2C {
+    WireId: 4120,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_HauntS2C {
+    WireId: 4130,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_POVS2C {
+    WireId: 4140,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Presentation_TimerS2C {
+    WireId: 4150,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_ChatTipS2C {
+    WireId: 4160,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Presentation_AFKC2S {
+    WireId: 4170,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "AFKUpdate",
+    RateLimitPerSecond: 8,
+    RateLimitBurst: 16,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    Data: unknown
+}
+
+event Vote_UIUpdateS2C {
+    WireId: 4180,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Vote_VoteC2S {
+    WireId: 4190,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Critical,
+    Policy: "VoteKick",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Vote_VoteS2C {
+    WireId: 4191,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Critical,
+    Data: unknown
+}
+

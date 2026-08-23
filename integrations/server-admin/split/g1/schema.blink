@@ -1,0 +1,393 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
+option RemoteScope = "ServerAdmin1"
+option ProtocolVersion = 2
+option EnableProtocolHandshake = true
+option Version = 1
+option MinimumSchemaVersion = 1
+option SecurityProfile = Competitive
+option SecurityPreset = Maximum
+option StrictProduction = true
+option RequirePolicies = true
+option MaxPacketBytes = 131072
+option MaxReliablePacketBytes = 131072
+option MaxUnreliablePacketBytes = 1200
+option RateLimitPerSecond = 60
+option RateLimitBurst = 120
+option MaxQueuedEvents = 256
+option MaxPendingInvokes = 64
+option InvokeTimeoutSeconds = 10
+option ReliableFragmentBytes = 32768
+option MaxInFlightFragments = 64
+option FragmentTimeoutSeconds = 8
+option MaxQueuedBytes = 1048576
+option MaxBurstBytes = 262144
+option LowPriorityShedding = true
+option ReplayWindowSize = 256
+option ReplayStaleSeconds = 20
+option MaxDecodeOperations = 30000
+option MaxPayloadDepth = 10
+option MaxPayloadStringBytes = 131072
+option MaxTableKeys = 512
+option ExposeMetrics = true
+option EnableMiddleware = true
+option EnablePrediction = true
+option EnableStateChannels = true
+option UseEmptyInstanceOptimization = true
+option UseVarints = true
+option UseBitPacking = true
+option UseStringDictionaries = true
+option UseBufferPooling = true
+option BufferPoolLimit = 96
+option EnablePacketCapture = true
+option NoRawCaptureInProduction = true
+option CaptureRedactions = "Token,Secret,Password,Code,Webhook,Key,Capability,Signature"
+option CaptureLimit = 512
+option EnableInspector = true
+option EnableReplicationAdapters = true
+option EnableMicroProfiler = true
+option EnableHoneypots = true
+option EnableClientShield = true
+option ClientShieldStrict = false
+option ClientShieldKick = false
+option ClientShieldProbeIntervalSeconds = 1.25
+option ClientShieldReportCooldownSeconds = 2
+option ClientShieldScoreThreshold = 14
+option EnableRemoteNameRotation = true
+option RemoteNameRotationSeconds = 45
+option EnableRemoteDecoys = true
+option RemoteDecoyCount = 2
+option SyncValidation = false
+option WriteValidations = false
+
+struct SecReportData {
+    Seq: u32,
+    Kind: string(1..32),
+    Payload: string(0..192),
+    Sig: string(1..128)
+}
+
+channel Core_BuildSlotOwnership {
+    WireId: 1010,
+    Scope: Player,
+    TickRate: 20,
+    Delta: true,
+    Data: unknown,
+    MaxQueuedEvents: 128
+}
+
+function Delivery_CommandCatalogFn {
+    WireId: 1020,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "UIRequest",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 131072,
+    Auth: "Session",
+    Data: unknown,
+    Return: string(0..131072)
+}
+
+function Delivery_RequestUIFn {
+    WireId: 1030,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "UIRequest",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+function Identity_GetChatTagFn {
+    WireId: 1040,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "ReadOnlyQuery",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+function Identity_GetGlobalLeaderboardFn {
+    WireId: 1050,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "ReadOnlyQuery",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+function Identity_GetPlayerInfoFn {
+    WireId: 1060,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "ReadOnlyQuery",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+event Identity_PlayerInfoPushS2C {
+    WireId: 1070,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Admin_GlobalBanAnnounceC2S {
+    WireId: 1080,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Policy: "AdminCommand",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Admin_SendBackMessagesS2C {
+    WireId: 1090,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Admin_GlobalAnnouncementS2C {
+    WireId: 1100,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Moderation,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Admin_NewAdminNotificationS2C {
+    WireId: 1110,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Admin_OpenCommandsGuiS2C {
+    WireId: 1120,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Admin_JoinServerC2S {
+    WireId: 1130,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Teleport,
+    Priority: Critical,
+    Policy: "TeleportRequest",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Admin_JoinServerS2C {
+    WireId: 1131,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Teleport,
+    Priority: Critical,
+    Data: unknown
+}
+
+function Admin_GetCommandsFn {
+    WireId: 1140,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "ReadOnlyQuery",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 128,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+function Admin_GetServerListFn {
+    WireId: 1150,
+    Yield: Coroutine,
+    Risk: ServerState,
+    Priority: Gameplay,
+    Policy: "ReadOnlyQuery",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    Data: unknown,
+    Return: unknown
+}
+
+function Admin_JoinEventServerFn {
+    WireId: 1160,
+    Yield: Coroutine,
+    Risk: Teleport,
+    Priority: Critical,
+    Policy: "TeleportRequest",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+event Admin_JoinEventPromptS2C {
+    WireId: 1170,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Teleport,
+    Priority: Critical,
+    Data: unknown
+}
+
+event System_PingProbeS2C {
+    WireId: 1180,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Critical,
+    Data: unknown
+}
+
+event System_PingReplyC2S {
+    WireId: 1190,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Critical,
+    Policy: "ProbeReply",
+    RateLimitPerSecond: 4,
+    RateLimitBurst: 8,
+    MaxPacketBytes: 128,
+    Data: unknown
+}
+
+event System_FpsProbeS2C {
+    WireId: 1200,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Critical,
+    Data: unknown
+}
+
+event System_FpsReplyC2S {
+    WireId: 1210,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: ServerState,
+    Priority: Critical,
+    Policy: "ProbeReply",
+    RateLimitPerSecond: 4,
+    RateLimitBurst: 8,
+    MaxPacketBytes: 128,
+    Data: unknown
+}
+
+event SecHelloC2S {
+    WireId: 1220,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Policy: "SecurityHandshake",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 64,
+    CooldownSeconds: 0.5
+}
+
+event SecChallengeS2C {
+    WireId: 1230,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: (string(1..96), string(1..96))
+}
+
+event SecReportC2S {
+    WireId: 1240,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Policy: "SecurityReport",
+    RateLimitPerSecond: 8,
+    RateLimitBurst: 16,
+    MaxPacketBytes: 512,
+    Data: SecReportData
+}
+
+event SecControlS2C {
+    WireId: 1250,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Admin,
+    Priority: Critical,
+    Data: (string(1..32), f64)
+}
+

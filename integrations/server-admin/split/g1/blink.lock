@@ -1,0 +1,44 @@
+{
+	"protocol": 2,
+	"schemaVersion": 1,
+	"minimumSchemaVersion": 1,
+	"schemaHash": "schema-1",
+	"compatibility": "strict-v2-schema-hash",
+	"options": {
+		"securityProfile": "Competitive",
+		"requirePolicies": true,
+		"maxReliablePacketBytes": 131072,
+		"maxUnreliablePacketBytes": 1200
+	},
+	"wireIds": {
+		"Core_BuildSlotOwnership": { "id": 1010, "kind": "Channel", "deprecated": false, "reserved": false },
+		"Delivery_CommandCatalogFn": { "id": 1020, "kind": "Function", "deprecated": false, "reserved": false },
+		"Delivery_RequestUIFn": { "id": 1030, "kind": "Function", "deprecated": false, "reserved": false },
+		"Identity_GetChatTagFn": { "id": 1040, "kind": "Function", "deprecated": false, "reserved": false },
+		"Identity_GetGlobalLeaderboardFn": { "id": 1050, "kind": "Function", "deprecated": false, "reserved": false },
+		"Identity_GetPlayerInfoFn": { "id": 1060, "kind": "Function", "deprecated": false, "reserved": false },
+		"Identity_PlayerInfoPushS2C": { "id": 1070, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_GlobalBanAnnounceC2S": { "id": 1080, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_SendBackMessagesS2C": { "id": 1090, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_GlobalAnnouncementS2C": { "id": 1100, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_NewAdminNotificationS2C": { "id": 1110, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_OpenCommandsGuiS2C": { "id": 1120, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_JoinServerC2S": { "id": 1130, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_JoinServerS2C": { "id": 1131, "kind": "Event", "deprecated": false, "reserved": false },
+		"Admin_GetCommandsFn": { "id": 1140, "kind": "Function", "deprecated": false, "reserved": false },
+		"Admin_GetServerListFn": { "id": 1150, "kind": "Function", "deprecated": false, "reserved": false },
+		"Admin_JoinEventServerFn": { "id": 1160, "kind": "Function", "deprecated": false, "reserved": false },
+		"Admin_JoinEventPromptS2C": { "id": 1170, "kind": "Event", "deprecated": false, "reserved": false },
+		"System_PingProbeS2C": { "id": 1180, "kind": "Event", "deprecated": false, "reserved": false },
+		"System_PingReplyC2S": { "id": 1190, "kind": "Event", "deprecated": false, "reserved": false },
+		"System_FpsProbeS2C": { "id": 1200, "kind": "Event", "deprecated": false, "reserved": false },
+		"System_FpsReplyC2S": { "id": 1210, "kind": "Event", "deprecated": false, "reserved": false },
+		"SecHelloC2S": { "id": 1220, "kind": "Event", "deprecated": false, "reserved": false },
+		"SecChallengeS2C": { "id": 1230, "kind": "Event", "deprecated": false, "reserved": false },
+		"SecReportC2S": { "id": 1240, "kind": "Event", "deprecated": false, "reserved": false },
+		"SecControlS2C": { "id": 1250, "kind": "Event", "deprecated": false, "reserved": false }
+	},
+	"typeHashes": {
+		"SecReportData": "Struct:SecReportData"
+	}
+}

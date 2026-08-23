@@ -1,0 +1,285 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
+option RemoteScope = "ServerAdmin5"
+option ProtocolVersion = 2
+option EnableProtocolHandshake = true
+option Version = 1
+option MinimumSchemaVersion = 1
+option SecurityProfile = Competitive
+option SecurityPreset = Maximum
+option StrictProduction = true
+option RequirePolicies = true
+option MaxPacketBytes = 131072
+option MaxReliablePacketBytes = 131072
+option MaxUnreliablePacketBytes = 1200
+option RateLimitPerSecond = 60
+option RateLimitBurst = 120
+option MaxQueuedEvents = 256
+option MaxPendingInvokes = 64
+option InvokeTimeoutSeconds = 10
+option ReliableFragmentBytes = 32768
+option MaxInFlightFragments = 64
+option FragmentTimeoutSeconds = 8
+option MaxQueuedBytes = 1048576
+option MaxBurstBytes = 262144
+option LowPriorityShedding = true
+option ReplayWindowSize = 256
+option ReplayStaleSeconds = 20
+option MaxDecodeOperations = 30000
+option MaxPayloadDepth = 10
+option MaxPayloadStringBytes = 8192
+option MaxTableKeys = 512
+option ExposeMetrics = true
+option EnableMiddleware = true
+option EnablePrediction = true
+option EnableStateChannels = true
+option UseEmptyInstanceOptimization = true
+option UseVarints = true
+option UseBitPacking = true
+option UseStringDictionaries = true
+option UseBufferPooling = true
+option BufferPoolLimit = 96
+option EnablePacketCapture = true
+option NoRawCaptureInProduction = true
+option CaptureRedactions = "Token,Secret,Password,Code,Webhook,Key,Capability,Signature"
+option CaptureLimit = 512
+option EnableInspector = true
+option EnableReplicationAdapters = true
+option EnableMicroProfiler = true
+option EnableHoneypots = true
+option EnableClientShield = false
+option ClientShieldStrict = false
+option ClientShieldKick = false
+option ClientShieldProbeIntervalSeconds = 1.25
+option ClientShieldReportCooldownSeconds = 2
+option ClientShieldScoreThreshold = 14
+option EnableRemoteNameRotation = true
+option RemoteNameRotationSeconds = 45
+option EnableRemoteDecoys = true
+option RemoteDecoyCount = 2
+option SyncValidation = false
+option WriteValidations = false
+
+event Tool_InputC2S {
+    WireId: 5010,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 30,
+    RateLimitBurst: 60,
+    MaxPacketBytes: 2048,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown
+}
+
+event Tool_ActionC2S {
+    WireId: 5020,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 20,
+    RateLimitBurst: 40,
+    MaxPacketBytes: 4096,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown
+}
+
+event Tool_ActionS2C {
+    WireId: 5021,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Tool_AimC2S {
+    WireId: 5030,
+    From: Client,
+    Type: Unreliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 45,
+    RateLimitBurst: 90,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    ReliabilityMode: Latest,
+    CoalesceKey: "tool-aim",
+    Data: unknown
+}
+
+event Tool_ClickC2S {
+    WireId: 5040,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 15,
+    RateLimitBurst: 30,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown
+}
+
+event Tool_MousePositionC2S {
+    WireId: 5050,
+    From: Client,
+    Type: Unreliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 45,
+    RateLimitBurst: 90,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    ReliabilityMode: Latest,
+    CoalesceKey: "tool-mouse",
+    Data: unknown
+}
+
+event Tool_CharacterSoundC2S {
+    WireId: 5060,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 20,
+    RateLimitBurst: 40,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown
+}
+
+event Tool_SetIconS2C {
+    WireId: 5070,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Cosmetic,
+    Data: unknown
+}
+
+event Tool_ClientControlRequestS2C {
+    WireId: 5080,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Tool_ClientControlReplyC2S {
+    WireId: 5090,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Critical,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 12,
+    RateLimitBurst: 24,
+    MaxPacketBytes: 4096,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown
+}
+
+function Tool_ServerControlFn {
+    WireId: 5100,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 12,
+    RateLimitBurst: 24,
+    MaxPacketBytes: 4096,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown,
+    Return: unknown
+}
+
+event Tool_MouseLocationRequestS2C {
+    WireId: 5110,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+event Tool_MouseLocationReplyC2S {
+    WireId: 5120,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 30,
+    RateLimitBurst: 60,
+    MaxPacketBytes: 2048,
+    Auth: "Session",
+    RequireObjectHandle: true,
+    Data: unknown
+}
+
+function Tool_ChangeTextFn {
+    WireId: 5130,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 4,
+    RateLimitBurst: 8,
+    MaxPacketBytes: 1024,
+    Auth: "Session",
+    Idempotency: true,
+    RequireObjectHandle: true,
+    Data: unknown,
+    Return: unknown
+}
+
+function Tool_SyncAPIFn {
+    WireId: 5140,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Gameplay,
+    Policy: "ToolCapability",
+    RateLimitPerSecond: 20,
+    RateLimitBurst: 40,
+    MaxPacketBytes: 32768,
+    Auth: "Session",
+    Idempotency: true,
+    RequireObjectHandle: true,
+    Data: unknown,
+    Return: unknown
+}
+

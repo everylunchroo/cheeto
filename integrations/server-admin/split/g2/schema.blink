@@ -1,0 +1,364 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
+option RemoteScope = "ServerAdmin2"
+option ProtocolVersion = 2
+option EnableProtocolHandshake = true
+option Version = 1
+option MinimumSchemaVersion = 1
+option SecurityProfile = Competitive
+option SecurityPreset = Maximum
+option StrictProduction = true
+option RequirePolicies = true
+option MaxPacketBytes = 131072
+option MaxReliablePacketBytes = 131072
+option MaxUnreliablePacketBytes = 1200
+option RateLimitPerSecond = 60
+option RateLimitBurst = 120
+option MaxQueuedEvents = 256
+option MaxPendingInvokes = 64
+option InvokeTimeoutSeconds = 10
+option ReliableFragmentBytes = 32768
+option MaxInFlightFragments = 64
+option FragmentTimeoutSeconds = 8
+option MaxQueuedBytes = 1048576
+option MaxBurstBytes = 262144
+option LowPriorityShedding = true
+option ReplayWindowSize = 256
+option ReplayStaleSeconds = 20
+option MaxDecodeOperations = 30000
+option MaxPayloadDepth = 10
+option MaxPayloadStringBytes = 8192
+option MaxTableKeys = 512
+option ExposeMetrics = true
+option EnableMiddleware = true
+option EnablePrediction = true
+option EnableStateChannels = true
+option UseEmptyInstanceOptimization = true
+option UseVarints = true
+option UseBitPacking = true
+option UseStringDictionaries = true
+option UseBufferPooling = true
+option BufferPoolLimit = 96
+option EnablePacketCapture = true
+option NoRawCaptureInProduction = true
+option CaptureRedactions = "Token,Secret,Password,Code,Webhook,Key,Capability,Signature"
+option CaptureLimit = 512
+option EnableInspector = true
+option EnableReplicationAdapters = true
+option EnableMicroProfiler = true
+option EnableHoneypots = true
+option EnableClientShield = false
+option ClientShieldStrict = false
+option ClientShieldKick = false
+option ClientShieldProbeIntervalSeconds = 1.25
+option ClientShieldReportCooldownSeconds = 2
+option ClientShieldScoreThreshold = 14
+option EnableRemoteNameRotation = true
+option RemoteNameRotationSeconds = 45
+option EnableRemoteDecoys = true
+option RemoteDecoyCount = 2
+option SyncValidation = false
+option WriteValidations = false
+
+event Progress_BattlePassClaimC2S {
+    WireId: 2010,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "RewardClaim",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+channel Progress_BattlePassUpdate {
+    WireId: 2020,
+    Scope: Player,
+    TickRate: 20,
+    Delta: true,
+    Data: unknown,
+    MaxQueuedEvents: 128
+}
+
+event Progress_DailyLoginClaimC2S {
+    WireId: 2030,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "RewardClaim",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Auth: "Session",
+    CooldownSeconds: 0.5,
+    Idempotency: true,
+    Data: unknown
+}
+
+channel Progress_DailyLoginUpdate {
+    WireId: 2040,
+    Scope: Player,
+    TickRate: 20,
+    Delta: true,
+    Data: unknown,
+    MaxQueuedEvents: 128
+}
+
+event Progress_RewardClaimC2S {
+    WireId: 2050,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "RewardClaim",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+channel Progress_RewardUpdate {
+    WireId: 2060,
+    Scope: Player,
+    TickRate: 20,
+    Delta: true,
+    Data: unknown,
+    MaxQueuedEvents: 128
+}
+
+event Progress_RewardedAdC2S {
+    WireId: 2070,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "MarketplaceRequest",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Progress_RewardedAdS2C {
+    WireId: 2071,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Data: unknown
+}
+
+event Progress_DealsOfferS2C {
+    WireId: 2080,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Gameplay,
+    Data: unknown
+}
+
+function Progress_TimedRewardFn {
+    WireId: 2090,
+    Yield: Coroutine,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "RewardClaim",
+    RateLimitPerSecond: 4,
+    RateLimitBurst: 8,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+function Progress_RedeemCodeFn {
+    WireId: 2100,
+    Yield: Coroutine,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "RewardClaim",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    CooldownSeconds: 0.5,
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+function Inventory_SkinsActionFn {
+    WireId: 2110,
+    Yield: Coroutine,
+    Risk: Inventory,
+    Priority: Critical,
+    Policy: "InventoryMutation",
+    RateLimitPerSecond: 6,
+    RateLimitBurst: 12,
+    MaxPacketBytes: 2048,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+function Cosmetic_PaintCustomColorsFn {
+    WireId: 2120,
+    Yield: Coroutine,
+    Risk: Cosmetic,
+    Priority: Gameplay,
+    Policy: "CosmeticMutation",
+    RateLimitPerSecond: 8,
+    RateLimitBurst: 16,
+    MaxPacketBytes: 2048,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown,
+    Return: unknown
+}
+
+event Purchase_GiftPlayerSelectC2S {
+    WireId: 2130,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "MarketplaceRequest",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Purchase_DuplicateC2S {
+    WireId: 2140,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "MarketplaceRequest",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Purchase_ParticleC2S {
+    WireId: 2150,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "MarketplaceRequest",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Purchase_RotateC2S {
+    WireId: 2160,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "MarketplaceRequest",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Purchase_SprayC2S {
+    WireId: 2170,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "MarketplaceRequest",
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 512,
+    Auth: "Session",
+    Idempotency: true,
+    Data: unknown
+}
+
+event Honeypot_PurchaseEventC2S {
+    WireId: 2180,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "Honeypot",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Data: unknown
+}
+
+event Honeypot_TestAnimationRevealC2S {
+    WireId: 2190,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Cosmetic,
+    Priority: Critical,
+    Policy: "Honeypot",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Data: unknown
+}
+
+event Honeypot_ConvertTimeToOrbsC2S {
+    WireId: 2200,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Marketplace,
+    Priority: Critical,
+    Policy: "Honeypot",
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    MaxPacketBytes: 256,
+    Honeypot: true,
+    Data: unknown
+}
+
