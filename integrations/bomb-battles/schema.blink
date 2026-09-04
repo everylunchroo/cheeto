@@ -1,0 +1,258 @@
+option Casing = Pascal
+option ClientOutput = "generated/Client.luau"
+option ServerOutput = "generated/Server.luau"
+option TypesOutput = "generated/Types.luau"
+option RuntimeOutput = "generated/Runtime.luau"
+option RuntimeRequire = "script.Parent.Runtime"
+option RemoteScope = "BombBattles"
+option ProtocolVersion = 2
+option EnableProtocolHandshake = true
+option Version = 1
+option MinimumSchemaVersion = 1
+option SecurityProfile = Competitive
+option SecurityPreset = Maximum
+option StrictProduction = true
+option RequirePolicies = true
+option MaxPacketBytes = 65536
+option MaxReliablePacketBytes = 65536
+option MaxUnreliablePacketBytes = 900
+option RateLimitPerSecond = 20
+option RateLimitBurst = 40
+option MaxQueuedEvents = 128
+option MaxPendingInvokes = 24
+option InvokeTimeoutSeconds = 8
+option ReliableFragmentBytes = 16384
+option MaxInFlightFragments = 24
+option FragmentTimeoutSeconds = 6
+option MaxQueuedBytes = 524288
+option MaxBurstBytes = 131072
+option LowPriorityShedding = true
+option ReplayWindowSize = 256
+option ReplayStaleSeconds = 20
+option MaxDecodeOperations = 20000
+option MaxPayloadDepth = 8
+option MaxPayloadStringBytes = 65536
+option MaxTableKeys = 256
+option ExposeMetrics = true
+option EnableMiddleware = true
+option EnablePrediction = true
+option EnableStateChannels = true
+option UseEmptyInstanceOptimization = true
+option UseVarints = true
+option UseBitPacking = true
+option UseStringDictionaries = true
+option UseBufferPooling = true
+option BufferPoolLimit = 64
+option EnablePacketCapture = true
+option NoRawCaptureInProduction = true
+option CaptureRedactions = "Token,Secret,Password,Code,Key,Capability,Signature"
+option CaptureLimit = 256
+option EnableInspector = true
+option EnableReplicationAdapters = true
+option EnableMicroProfiler = true
+option EnableHoneypots = true
+option EnableClientShield = true
+option ClientShieldStrict = true
+option ClientShieldKick = true
+option ClientShieldKickMessage = "Security check failed."
+option ClientShieldProbeIntervalSeconds = 1.25
+option ClientShieldReportCooldownSeconds = 2
+option ClientShieldScoreThreshold = 12
+option EnableClientIntegrity = true
+option ClientIntegrityChallengeIntervalSeconds = 4
+option ClientIntegrityReceiptTimeoutSeconds = 8
+option ClientIntegrityJoinGraceSeconds = 20
+option EnableCharacterIntegrity = true
+option CharacterIntegrityMode = Correct
+option CharacterIntegrityKick = false
+option CharacterIntegritySampleIntervalSeconds = 0.25
+option CharacterIntegrityJoinGraceSeconds = 7
+option CharacterIntegrityTeleportGraceSeconds = 3
+option CharacterIntegrityMaxHorizontalSpeed = 72
+option CharacterIntegrityMaxVerticalSpeed = 130
+option CharacterIntegrityDistanceSlack = 15
+option EnableRemoteNameRotation = true
+option RemoteNameRotationSeconds = 35
+option EnableRemoteDecoys = true
+option RemoteDecoyCount = 8
+option SyncValidation = false
+option WriteValidations = false
+
+event DuelSwingRequest {
+    WireId: 10,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Policy: "DuelSwing",
+    Auth: "Session",
+    Risk: Damage,
+    Priority: Critical,
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 5,
+    CooldownSeconds: 0.22,
+    MaxPacketBytes: 64
+}
+
+event RequestUI {
+    WireId: 20,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Policy: "UIRequest",
+    Auth: "Session",
+    Risk: ServerState,
+    Priority: Gameplay,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 4,
+    CooldownSeconds: 0.35,
+    MaxPacketBytes: 128,
+    Data: string(1..24)
+}
+
+event CombatFeed {
+    WireId: 30,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Low,
+    Priority: Cosmetic,
+    Data: (string(0..32), string(1..32), string(1..32))
+}
+
+event RoundResult {
+    WireId: 40,
+    From: Server,
+    Type: Reliable,
+    Call: ManyAsync,
+    Risk: Low,
+    Priority: Critical,
+    Data: (string(0..32), boolean)
+}
+
+function GetState {
+    WireId: 50,
+    Yield: Coroutine,
+    Policy: "ReadOnlyQuery",
+    Auth: "Session",
+    Risk: ServerState,
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 6,
+    MaxPacketBytes: 65536,
+    Return: string(0..65535)
+}
+
+function ClaimGift {
+    WireId: 60,
+    Yield: Coroutine,
+    Policy: "EconomyAction",
+    Auth: "Session",
+    Risk: Inventory,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 3,
+    CooldownSeconds: 0.5,
+    MaxPacketBytes: 65536,
+    Data: u8,
+    Return: string(0..65535)
+}
+
+function Spin {
+    WireId: 70,
+    Yield: Coroutine,
+    Policy: "EconomyAction",
+    Auth: "Session",
+    Risk: Inventory,
+    RateLimitPerSecond: 1,
+    RateLimitBurst: 2,
+    CooldownSeconds: 0.75,
+    MaxPacketBytes: 65536,
+    Return: string(0..65535)
+}
+
+function EquipSkin {
+    WireId: 80,
+    Yield: Coroutine,
+    Policy: "InventoryAction",
+    Auth: "Session",
+    Risk: Inventory,
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 5,
+    CooldownSeconds: 0.25,
+    MaxPacketBytes: 65536,
+    Data: string(1..32),
+    Return: string(0..65535)
+}
+
+function BuySkin {
+    WireId: 90,
+    Yield: Coroutine,
+    Policy: "EconomyAction",
+    Auth: "Session",
+    Risk: Currency,
+    RateLimitPerSecond: 2,
+    RateLimitBurst: 3,
+    CooldownSeconds: 0.5,
+    MaxPacketBytes: 65536,
+    Data: string(1..32),
+    Return: string(0..65535)
+}
+
+function RedeemCode {
+    WireId: 100,
+    Yield: Coroutine,
+    Policy: "EconomyAction",
+    Auth: "Session",
+    Risk: Currency,
+    RateLimitPerSecond: 1,
+    RateLimitBurst: 2,
+    CooldownSeconds: 1,
+    MaxPacketBytes: 65536,
+    Data: string(1..24),
+    Return: string(0..65535)
+}
+
+function TutorialAction {
+    WireId: 110,
+    Yield: Coroutine,
+    Policy: "TutorialAction",
+    Auth: "Session",
+    Risk: ServerState,
+    RateLimitPerSecond: 3,
+    RateLimitBurst: 5,
+    CooldownSeconds: 0.2,
+    MaxPacketBytes: 65536,
+    Data: string(1..32),
+    Return: string(0..65535)
+}
+
+event GrantEverything {
+    WireId: 60000,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Honeypot: true,
+    Policy: "Honeypot",
+    Risk: Admin,
+    MaxPacketBytes: 64
+}
+
+event SetWins {
+    WireId: 60001,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Honeypot: true,
+    Policy: "Honeypot",
+    Risk: Currency,
+    MaxPacketBytes: 64
+}
+
+event GiveBombSkin {
+    WireId: 60002,
+    From: Client,
+    Type: Reliable,
+    Call: ManyAsync,
+    Honeypot: true,
+    Policy: "Honeypot",
+    Risk: Inventory,
+    MaxPacketBytes: 64
+}
