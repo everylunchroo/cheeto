@@ -87,9 +87,39 @@ local function cloneClientTemplates(player: Player)
 	if not templates or not playerGui then
 		return
 	end
+
+	local function cloneMissing(template: Instance, target: Instance)
+		if not target:FindFirstChild(template.Name) then
+			template:Clone().Parent = target
+		end
+	end
+
+	-- Keep the controller bundle under a non-resetting ScreenGui. PlayerScripts
+	-- is client-only and cannot be populated by the server, while loose scripts
+	-- parented directly to PlayerGui are removed by Roblox's spawn reset.
+	local runtime = playerGui:FindFirstChild("BombBattlesClientRuntime")
+	if not runtime then
+		local screenGui = Instance.new("ScreenGui")
+		screenGui.Name = "BombBattlesClientRuntime"
+		screenGui.ResetOnSpawn = false
+		screenGui.DisplayOrder = -1000
+		screenGui.Parent = playerGui
+		runtime = screenGui
+	end
+
 	for _, template in templates:GetChildren() do
-		if not playerGui:FindFirstChild(template.Name) then
-			template:Clone().Parent = playerGui
+		if not template:IsA("LuaSourceContainer") then
+			cloneMissing(template, playerGui)
+		end
+	end
+	for _, template in templates:GetChildren() do
+		if template:IsA("ModuleScript") then
+			cloneMissing(template, runtime)
+		end
+	end
+	for _, template in templates:GetChildren() do
+		if template:IsA("LocalScript") then
+			cloneMissing(template, runtime)
 		end
 	end
 	player:SetAttribute("BombBattlesUIReady", true)

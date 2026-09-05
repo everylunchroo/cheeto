@@ -47,7 +47,12 @@ Network.Security.OnIntegritySample(function()
 end)
 
 local function requestUI()
-	if not playerGui:FindFirstChild("Interface") then
+	local hasVisuals = playerGui:FindFirstChild("Interface") ~= nil and playerGui:FindFirstChild("Frames") ~= nil
+	local runtime = playerGui:FindFirstChild("BombBattlesClientRuntime")
+	local hasRuntime = runtime ~= nil
+		and runtime:FindFirstChild("BombBattlesGuiController") ~= nil
+		and runtime:FindFirstChild("BombBattlesGuiConfig") ~= nil
+	if not hasVisuals or not hasRuntime then
 		Network.RequestUI.Fire("All")
 	end
 end
