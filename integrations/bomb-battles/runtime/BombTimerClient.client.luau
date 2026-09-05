@@ -21,6 +21,12 @@ local danger = gui:WaitForChild("DangerVignette") :: CanvasGroup
 local greenFlash = gui:WaitForChild("GreenFlash") :: Frame
 local successSound = gui:WaitForChild("SuccessSound") :: Sound
 
+-- CanvasGroup transparency can briefly fail to suppress descendants while a
+-- cloned ScreenGui is settling. Keep the whole vignette disabled unless this
+-- client is actively in the low-time bomb-holder state.
+danger.Visible = false
+danger.GroupTransparency = 1
+
 local flashSerial = 0
 local function flashGreen(strength: number)
 	flashSerial += 1
@@ -91,8 +97,10 @@ RunService.RenderStepped:Connect(function()
 	local active = phase.Value == "Round" and localHasBomb() and remaining > 0 and remaining <= 6
 	if not active then
 		danger.GroupTransparency = 1
+		danger.Visible = false
 		return
 	end
+	danger.Visible = true
 	local urgency = 1 - math.clamp(remaining / 6, 0, 1)
 	local pulse = if remaining <= 2.5 then (math.sin(os.clock() * (6 + urgency * 8)) + 1) * 0.06 else 0
 	danger.GroupTransparency = math.clamp(0.94 - urgency * 0.78 - pulse, 0.08, 0.96)
