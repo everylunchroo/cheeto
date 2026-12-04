@@ -2,7 +2,7 @@ import { Callout } from 'nextra/components'
 
 # Standalone toolkit
 
-The repository ships a set of standalone anti-exploit detectors in [`extras/security`](https://github.com/pealz1/cheeto/tree/main/extras/security). They do not depend on a Cheeto schema, so you can drop them into any game.
+The repository ships a set of standalone anti-exploit detectors in [`extras/security`](https://github.com/everylunchroo/cheeto/tree/main/extras/security). They do not depend on a Cheeto schema, so you can drop them into any game.
 
 <Callout type="info">
   If your game already uses a Cheeto schema, start with [Profiles and presets](/security/maximum-security). It covers liveness challenges and server-side movement checks over Cheeto's own transport. Reach for this toolkit when you have not migrated yet, or want a second layer.
@@ -41,4 +41,4 @@ Tune both, per detector, in `MovementConfig.luau`. Keep the gap between them wid
 - The Infinite Yield scan can only read containers a LocalScript is allowed to read. UI parented to protected `CoreGui` through `gethui()` is invisible to it; the heartbeat timeout covers the case where the detector is removed.
 - The session secret lives in client memory, so signing is defence in depth rather than proof. Keep authority on the server.
 
-The [toolkit README](https://github.com/pealz1/cheeto/blob/main/extras/security/README.md) documents every file, signal and test in detail.
+The [toolkit README](https://github.com/everylunchroo/cheeto/blob/main/extras/security/README.md) documents every file, signal and test in detail.

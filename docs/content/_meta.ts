@@ -34,6 +34,6 @@ export default {
   "releases": {
     "title": "Releases",
     "type": "page",
-    "href": "https://github.com/pealz1/cheeto/releases"
+    "href": "https://github.com/everylunchroo/cheeto/releases"
   }
 } satisfies MetaRecord

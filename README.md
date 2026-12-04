@@ -7,16 +7,16 @@
 <br>
 <br>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/pealz1/cheeto/ci.yml?branch=main&style=flat-square&label=CI&color=f97316)](https://github.com/pealz1/cheeto/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/pealz1/cheeto?style=flat-square&color=f97316)](https://github.com/pealz1/cheeto/releases/latest)
+[![CI](https://img.shields.io/github/actions/workflow/status/everylunchroo/cheeto/ci.yml?branch=main&style=flat-square&label=CI&color=f97316)](https://github.com/everylunchroo/cheeto/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/everylunchroo/cheeto?style=flat-square&color=f97316)](https://github.com/everylunchroo/cheeto/releases/latest)
 [![Docs](https://img.shields.io/badge/docs-pealz.cc%2Fcheeto-f97316?style=flat-square)](https://pealz.cc/cheeto)
-[![License](https://img.shields.io/github/license/pealz1/cheeto?style=flat-square&color=f97316)](LICENSE)
+[![License](https://img.shields.io/github/license/everylunchroo/cheeto?style=flat-square&color=f97316)](LICENSE)
 [![Luau](https://img.shields.io/badge/written%20in-Luau-00a2ff?style=flat-square)](https://luau.org)
 
 **[Documentation](https://pealz.cc/cheeto)** ·
 **[Quick start](https://pealz.cc/cheeto/getting-started/quick-start)** ·
 **[Reference](https://pealz.cc/cheeto/reference)** ·
-**[Releases](https://github.com/pealz1/cheeto/releases)**
+**[Releases](https://github.com/everylunchroo/cheeto/releases)**
 
 </div>
 
@@ -101,10 +101,10 @@ Checking `Damage` against `0..500`, enforcing the cooldown, running the policy a
 With [Rokit](https://github.com/rojo-rbx/rokit) (recommended):
 
 ```sh
-rokit add pealz1/cheeto
+rokit add everylunchroo/cheeto
 ```
 
-With Lune, download `cheeto_pesde.luau` from the [release assets](https://github.com/pealz1/cheeto/releases/latest), then run:
+With Lune, download `cheeto_pesde.luau` from the [release assets](https://github.com/everylunchroo/cheeto/releases/latest), then run:
 
 ```sh
 lune run cheeto_pesde.luau network.cheeto -- --yes

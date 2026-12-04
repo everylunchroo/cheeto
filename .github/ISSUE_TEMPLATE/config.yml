@@ -4,5 +4,5 @@ contact_links:
     url: https://pealz.cc/cheeto
     about: Guides, the language reference and the runtime API
   - name: Report a security vulnerability
-    url: https://github.com/pealz1/cheeto/security/advisories/new
+    url: https://github.com/everylunchroo/cheeto/security/advisories/new
     about: Please report security issues privately

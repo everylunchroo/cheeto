@@ -15,7 +15,7 @@ Fixes are released as patch versions of the latest minor release.
 
 **Please do not open a public issue for security problems.**
 
-Report privately through [GitHub's private vulnerability reporting](https://github.com/pealz1/cheeto/security/advisories/new), or email **security@pealz.cc**.
+Report privately through [GitHub's private vulnerability reporting](https://github.com/everylunchroo/cheeto/security/advisories/new), or email **security@pealz.cc**.
 
 Include as much of the following as you can:
 

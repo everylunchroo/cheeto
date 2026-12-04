@@ -5,8 +5,8 @@ import { CSSProperties, useCallback, useEffect, useMemo, useState } from 'react'
 import { SAMPLES, tokenize } from './code'
 import styles from './landing.module.css'
 
-const REPOSITORY = 'https://github.com/pealz1/cheeto'
-const INSTALL = 'rokit add pealz1/cheeto'
+const REPOSITORY = 'https://github.com/everylunchroo/cheeto'
+const INSTALL = 'rokit add everylunchroo/cheeto'
 
 const SPECS: Array<[string, string]> = [
   ['Input', 'One .cheeto schema'],

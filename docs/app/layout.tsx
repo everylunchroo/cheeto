@@ -13,7 +13,7 @@ const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? ''
 // Absolute site URL for social previews, set by the deploy workflow
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? basePath
-const repository = 'https://github.com/pealz1/cheeto'
+const repository = 'https://github.com/everylunchroo/cheeto'
 const description =
   'Cheeto compiles a small schema language into fast, fully typed and hardened Luau networking code for Roblox.'
 

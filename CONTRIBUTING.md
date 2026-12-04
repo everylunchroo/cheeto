@@ -6,7 +6,7 @@ By participating you agree to follow the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to help
 
-- **Report a bug.** Open an [issue](https://github.com/pealz1/cheeto/issues/new/choose) with a minimal schema that reproduces it.
+- **Report a bug.** Open an [issue](https://github.com/everylunchroo/cheeto/issues/new/choose) with a minimal schema that reproduces it.
 - **Suggest a feature.** Describe the problem you are solving before the solution you have in mind.
 - **Improve the docs.** Every page on the site has an "Edit this page" link.
 - **Send a fix.** Issues labelled `good first issue` are a good place to start.
@@ -18,7 +18,7 @@ Security issues should not be reported in public issues. See [SECURITY.md](SECUR
 You need [Rokit](https://github.com/rojo-rbx/rokit). It installs the exact tool versions pinned in `rokit.toml`: Lune, Rojo, StyLua, selene and darklua.
 
 ```sh
-git clone https://github.com/pealz1/cheeto.git
+git clone https://github.com/everylunchroo/cheeto.git
 cd cheeto
 rokit install
 lune setup   # generates type definitions for luau-lsp

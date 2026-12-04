@@ -7,7 +7,7 @@ includes = [
 ]
 license = "MIT"
 name = "pealz1/cheeto"
-repository = "https://github.com/pealz1/cheeto"
+repository = "https://github.com/everylunchroo/cheeto"
 version = "1.4.0"
 
 [indices]

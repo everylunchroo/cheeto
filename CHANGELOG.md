@@ -173,10 +173,10 @@ The first public release.
 - Standalone Infinite Yield detection and movement anti-cheat in `extras/security`.
 - Prebuilt binaries for Windows, macOS and Linux, and a pesde package.
 
-[Unreleased]: https://github.com/pealz1/cheeto/compare/v1.4.0...HEAD
-[1.4.0]: https://github.com/pealz1/cheeto/compare/v1.2.0...v1.4.0
-[1.2.0]: https://github.com/pealz1/cheeto/compare/v1.1.2...v1.2.0
-[1.1.2]: https://github.com/pealz1/cheeto/compare/v1.1.1...v1.1.2
-[1.1.1]: https://github.com/pealz1/cheeto/compare/v1.1.0...v1.1.1
-[1.1.0]: https://github.com/pealz1/cheeto/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/pealz1/cheeto/releases/tag/v1.0.0
+[Unreleased]: https://github.com/everylunchroo/cheeto/compare/v1.4.0...HEAD
+[1.4.0]: https://github.com/everylunchroo/cheeto/compare/v1.2.0...v1.4.0
+[1.2.0]: https://github.com/everylunchroo/cheeto/compare/v1.1.2...v1.2.0
+[1.1.2]: https://github.com/everylunchroo/cheeto/compare/v1.1.1...v1.1.2
+[1.1.1]: https://github.com/everylunchroo/cheeto/compare/v1.1.0...v1.1.1
+[1.1.0]: https://github.com/everylunchroo/cheeto/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/everylunchroo/cheeto/releases/tag/v1.0.0

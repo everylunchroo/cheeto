@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for reporting a bug. Please search [existing issues](https://github.com/pealz1/cheeto/issues) first.
-        Security problems should be reported privately, see [SECURITY.md](https://github.com/pealz1/cheeto/blob/main/SECURITY.md).
+        Thanks for reporting a bug. Please search [existing issues](https://github.com/everylunchroo/cheeto/issues) first.
+        Security problems should be reported privately, see [SECURITY.md](https://github.com/everylunchroo/cheeto/blob/main/SECURITY.md).
   - type: input
     id: version
     attributes:
