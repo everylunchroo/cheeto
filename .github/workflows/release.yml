@@ -32,7 +32,7 @@ jobs:
           ref: ${{ env.TAG }}
 
       - name: Install toolchain
-        uses: CompeyDev/setup-rokit@v0.2.1
+        uses: CompeyDev/setup-rokit@v0.2.2
 
       - name: Check that the tag matches pesde.toml
         run: |
@@ -87,7 +87,7 @@ jobs:
 
       - name: Install toolchain
         if: env.PESDE_TOKEN != ''
-        uses: CompeyDev/setup-rokit@v0.2.1
+        uses: CompeyDev/setup-rokit@v0.2.2
 
       - name: Setup pesde
         if: env.PESDE_TOKEN != ''
